@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/tear.css">
+<link rel="stylesheet" href="assets/tear-hero.css">
 </head>
 <body>
 <div class="app">
@@ -21,11 +22,12 @@
     <div id="toast" class="glass" role="status"></div>
 
     <header class="topbar">
-      <div>
+      <div class="brand">
         <h1>Tear de pedal</h1>
         <p class="sub">Clique numa peça para ver o que ela faz. Setas ← → percorrem as peças; P abre a produção.</p>
+        <div class="acct" id="acct"></div>
       </div>
-      <div class="tools">
+      <div class="tools nav-stack">
         <div class="seg glass" role="group" aria-label="Vistas">
           <button data-view="iso">Visão geral</button>
           <button data-view="frente">Frente</button>
@@ -36,10 +38,12 @@
           <button id="explode-btn" aria-pressed="false">Separar peças</button>
           <button id="cam-btn2">Gestos</button>
           <button id="prod-btn" aria-pressed="true">Produção</button>
+          <button id="hero-btn" aria-pressed="false">TearHero</button>
           <button id="full-btn">Tela cheia</button>
+          <a href="caminho_corrente_pedais.html" class="seg-link" title="Ver o circuito e caminho da corrente nos pedais">⚡ Circuito</a>
         </div>
-        <button id="panel-btn" class="burger glass" aria-label="Abrir menu" aria-expanded="false" aria-controls="panel"><span></span><span></span><span></span></button>
       </div>
+      <button id="panel-btn" class="burger glass" aria-label="Abrir menu" aria-expanded="false" aria-controls="panel"><span></span><span></span><span></span></button>
     </header>
 
     <article class="info glass" id="info" aria-live="polite">
@@ -60,45 +64,50 @@
       </div>
     </article>
 
-    <article class="glass" id="prod" aria-label="Produção de tecido">
-      <div class="info-top">
-        <strong><span class="live"></span><span id="p-state">Tear ligado</span></strong>
-        <button id="p-mini" aria-label="Expandir produção">0,0 cm</button>
-        <button class="x" id="prod-min" aria-label="Minimizar produção">–</button>
-        <button class="x" id="prod-close" aria-label="Fechar produção">✕</button>
-      </div>
-      <div class="pbody">
-        <h3 class="ph">Nesta simulação</h3>
-        <div class="big" id="p-len">0,0 cm</div>
-        <div class="kv"><span>de tapete em <b id="p-time">00:00</b> ligado</span><span><b id="p-picks">0</b> <span id="p-pl">passadas</span></span></div>
-
-        <h3 class="ph">Esse pedaço, na vida real, levaria</h3>
-        <div class="cmp-row"><span>Artesã no tear de pedal</span><b id="p-tman">–</b></div>
+    <article class="glass" id="prod" aria-label="Produção: comparação por tapete">
+      <div class="pbody" id="p-body">
+        <h3 class="ph">Tempo para fazer 1 tapete de <span id="p-L1">60 cm</span></h3>
+        <div class="cmp-row"><span>Artesã no tear de pedal <em class="tag">medido na oficina</em></span><b id="p-tman">–</b></div>
         <div class="bar"><i id="p-bm"></i></div>
-        <div class="cmp-row"><span>Tear automatizado</span><b id="p-tauto">–</b></div>
-        <div class="bar a"><i id="p-ba"></i></div>
+        <div class="cmp-row" id="p-rowtec" hidden><span>Artesã, só tecendo <em class="tag">medido</em></span><b id="p-ttec">–</b></div>
+        <div class="bar" id="p-bartec" hidden><i id="p-bt"></i></div>
+        <div class="cmp-row"><span>Máquina, capacidade real <em class="tag">OEE <span id="p-oeev">65</span>%</em></span><b id="p-treal">–</b></div>
+        <div class="bar a"><i id="p-br"></i></div>
+        <div class="cmp-row"><span>Máquina, anunciado pelo fabricante</span><b id="p-tnom">–</b></div>
+        <div class="bar a2"><i id="p-bn"></i></div>
 
         <h3 class="ph">Numa jornada de <span id="p-jhv">8</span> h</h3>
-        <div class="duo">
-          <div><small>Manual</small><b id="p-dman">–</b></div>
-          <div class="a"><small>Automatizado</small><b id="p-dauto">–</b></div>
+        <div class="trio">
+          <div><small>Artesã</small><b id="p-dman">–</b><span id="p-dmanm">–</span></div>
+          <div class="a"><small>Máquina real</small><b id="p-dreal">–</b><span id="p-drealm">–</span></div>
+          <div class="a2"><small>Anunciado</small><b id="p-dnom">–</b><span id="p-dnomm">–</span></div>
         </div>
         <p class="x-note" id="p-x"></p>
+        <p class="p-sim">A animação do tear é acelerada e só ilustra o ciclo. Ela não entra nesta conta.</p>
 
         <details>
-          <summary>Parâmetros e referências</summary>
-          <label class="field">Passadas por cm de tapete <input type="number" id="p-ppc" min="0.5" max="10" step="0.1" value="2"></label>
-          <label class="field">Artesã: cm de tapete por hora <input type="number" id="p-man" min="1" max="200" step="1" value="30"></label>
-          <label class="field">Mecanizado: metros por dia <input type="number" id="p-auto" min="1" max="2000" step="10" value="300"></label>
-          <label class="field">Horas de uma jornada <input type="number" id="p-jh" min="1" max="24" step="0.5" value="8"></label>
+          <summary>Parâmetros e de onde vêm os números</summary>
+          <label class="field">Comprimento do tapete (cm) <input type="number" id="p-L" min="10" max="500" step="5" value="60"></label>
+          <label class="field">Artesã: tapetes por jornada <input type="number" id="p-tpd" min="0.5" max="50" step="0.5" value="4"></label>
+          <label class="field">Horas da jornada <input type="number" id="p-jh" min="1" max="24" step="0.5" value="8"></label>
+          <label class="field">Artesã: minutos só tecendo, por tapete (opcional) <input type="number" id="p-tec" min="0" max="600" step="1" placeholder="—"></label>
+          <label class="field">Máquina: metros por dia anunciados <input type="number" id="p-auto" min="1" max="2000" step="10" value="300"></label>
+          <label class="field">Máquina: eficiência real, OEE (%) <input type="number" id="p-oee" min="5" max="100" step="1" value="65"></label>
+          <label class="field">Passadas por cm (só para a animação) <input type="number" id="p-ppc" min="0.5" max="10" step="0.1" value="2"></label>
           <ul class="refs">
-            <li>Tapete de retalho costuma ter de 4 a 8 passadas por polegada (≈ 1,6 a 3 por cm).</li>
-            <li>Tecelãs de tapete de retalho relatam cerca de 30 cm (1 pé) por hora no tear de pedal, contando só o tempo tecendo.</li>
-            <li>Um fabricante nacional de tear mecanizado para tapete de malha anuncia de 240 a 360 m lineares por dia.</li>
-            <li>Não entram na conta: preparar o urdume, cortar e emendar tiras e o acabamento. Meçam na oficina para ajustar.</li>
+            <li><b>Artesã:</b> medido na oficina do projeto. São 4 tapetes de 60 cm numa jornada de 8 h, incluindo montar o urdume, cortar e emendar as tiras, tecer e fazer o acabamento.</li>
+            <li><b>Máquina, anunciado:</b> um fabricante nacional de tear mecanizado para tapete de malha anuncia de 240 a 360 m lineares por dia. Usamos 300 m.</li>
+            <li><b>Máquina, real:</b> anunciado × OEE (disponibilidade × desempenho × qualidade). O OEE desconta paradas para trocar o urdume, emendar o fio, fazer ajustes e refugo. Referência: 85% é considerado classe mundial, e fábricas comuns ficam perto de 60%.</li>
+            <li>A comparação considera a mesma largura de tapete nos dois casos.</li>
           </ul>
-          <div class="row"><button class="btn ghost" id="p-reset">Zerar contagem</button></div>
         </details>
+      </div>
+      <div class="pbar">
+        <span class="pb-t">1 tapete de <b id="p-L2">60 cm</b></span>
+        <span class="pb-m">Artesã <b id="p-sman">–</b></span>
+        <span class="pb-a">Máquina <b id="p-sreal">–</b></span>
+        <button class="pb-more" id="p-more" aria-expanded="false" aria-controls="p-body">Detalhes</button>
+        <button class="x" id="prod-close" aria-label="Fechar produção">✕</button>
       </div>
     </article>
 
@@ -117,6 +126,14 @@
   <div id="scrim"></div>
   <aside id="panel" class="glass" aria-label="Menu" aria-hidden="true">
     <div class="panel-head"><strong>Menu</strong><button class="x" id="panel-close" aria-label="Fechar menu">✕</button></div>
+    <section>
+      <h2>Modelo</h2>
+      <p class="note">O protótipo SENAI imita o tear que o grupo montou (chapas azuis com "SENAI" vazado). O tear tradicional mostra a versão em madeira da oficina.</p>
+      <div class="seg glass estilo-seg" role="group" aria-label="Estilo do modelo">
+        <button data-estilo="senai">Protótipo SENAI</button>
+        <button data-estilo="madeira">Tear tradicional</button>
+      </div>
+    </section>
     <section>
       <h2>Controle por gestos</h2>
       <p class="note">A webcam acompanha até duas mãos. O mouse e o teclado continuam funcionando.</p>
@@ -144,6 +161,16 @@
       <ul id="parts"></ul>
     </section>
     <section>
+      <h2>Circuito dos Pedais (ESP32)</h2>
+      <p class="note">Simulador elétrico interativo: veja o caminho da corrente, resistores de pull-up e funcionamento dos sensores físicos ao acionar os pedais.</p>
+      <div class="row"><a class="btn" href="caminho_corrente_pedais.html">Ver o caminho da corrente</a></div>
+    </section>
+    <section>
+      <h2>TearHero e ranking</h2>
+      <p class="note">Jogo de ritmo com os pedais do tear (ESP32 ou modo virtual). Cada participante tem um ID próprio, e a pontuação de cada peça concluída entra no ranking do nível jogado.</p>
+      <div class="row"><button class="btn" id="menu-desafio">Jogar TearHero</button><a class="btn ghost" href="ranking.html">Ver ranking</a><a class="btn ghost" href="cadastro.html">Cadastro</a></div>
+    </section>
+    <section>
       <h2>Abrir no celular</h2>
       <p class="note">Aponte a câmera do celular para o código. A versão de celular mostra o modelo e a explicação de cada peça, sem o controle por gestos.</p>
       <div id="qr"></div>
@@ -159,9 +186,22 @@
   </aside>
 </div>
 
+<!-- início: conta do jogador (cadastro, ID e ranking) -->
+<div class="ov" id="start" hidden role="dialog" aria-modal="true" aria-labelledby="start-h">
+  <div class="ov-card" id="start-card"></div>
+</div>
+
+<div id="tear-hero-root" aria-label="Modo TearHero"></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="assets/tear.js"></script>
+<script src="assets/tear-hardware.js"></script>
+<script src="assets/tear-hero-templates.js"></script>
+<script src="assets/tear-hero-audio.js"></script>
+<script src="assets/tear-hero.js"></script>
+<script src="assets/conta.js"></script>
+<script src="assets/inicio.js"></script>
 <script type="module" src="assets/gestos.js"></script>
 <script>
   // aviso para quem abrir a versão completa num celular

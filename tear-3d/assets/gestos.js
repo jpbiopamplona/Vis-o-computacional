@@ -15,6 +15,19 @@ const NOMES = {
 };
 
 let lm = null, running = false, stream = null, lastVT = -1;
+/* Desempenho: a detecção roda ~15 vezes por segundo (não a cada quadro) e o intervalo
+   se ajusta sozinho ao tempo que o computador leva para detectar. O giro e o zoom são
+   distribuídos entre os quadros do 3D, para o movimento continuar suave. */
+let detMs = 66, lastDet = 0, detAvg = 20;
+const acc = {th:0, ph:0, z:0};                      // movimento pendente (zoom em escala log)
+const orbitQ = (dth, dph) => { acc.th += dth; acc.ph += dph; };
+const zoomQ = f => { acc.z += Math.log(f); };
+function flush(){
+  const A = window.loomAPI; if (!A) return;
+  const k = .35;
+  if (Math.abs(acc.th) + Math.abs(acc.ph) > 1e-5){ A.orbit(acc.th*k, acc.ph*k); acc.th *= 1-k; acc.ph *= 1-k; }
+  if (Math.abs(acc.z) > 1e-5){ A.zoom(Math.exp(acc.z*k)); acc.z *= 1-k; }
+}
 const S = {g:'nenhum', cand:'nenhum', n:0, prev:null, prev2:null, two:0, pinch:false, lastPick:0, cx:.5, cy:.5, hoverT:0, curOn:false};
 const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const dist = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
@@ -39,10 +52,11 @@ async function start(){
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('navegador sem acesso à câmera');
     if (!lm){ st.textContent = 'Carregando o modelo de detecção de mãos…'; await init(); }
     st.textContent = 'Pedindo acesso à câmera…';
-    stream = await navigator.mediaDevices.getUserMedia({video:{width:640, height:480, facingMode:'user'}, audio:false});
+    stream = await navigator.mediaDevices.getUserMedia({video:{width:{ideal:480}, height:{ideal:360}, frameRate:{ideal:30, max:30}, facingMode:'user'}, audio:false});
     video.srcObject = stream; await video.play();
     ov.width = video.videoWidth || 640; ov.height = video.videoHeight || 480;
     camBox.hidden = false; running = true; document.body.classList.add('cam-on');
+    if (window.loomAPI){ window.loomAPI.setLite && window.loomAPI.setLite(true); window.loomAPI.collapseProd && window.loomAPI.collapseProd(); }
     btn.textContent = 'Desativar câmera'; st.textContent = 'Câmera ativa. Mostre uma ou duas mãos.';
     requestAnimationFrame(tick);
   } catch(e){ stop(); st.textContent = errMsg(e); }
@@ -52,16 +66,22 @@ function stop(){
   running = false;
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null; camBox.hidden = true; hideCursor(); document.body.classList.remove('cam-on');
+  acc.th = acc.ph = acc.z = 0;
+  if (window.loomAPI && window.loomAPI.setLite) window.loomAPI.setLite(false);
   S.g = 'nenhum'; S.prev = S.prev2 = null; S.two = 0;
   btn.textContent = 'Ativar câmera';
 }
 btn.addEventListener('click', () => { if (running){ stop(); st.textContent = 'Câmera desligada.'; } else start(); });
 
-function tick(){
+function tick(now){
   if (!running) return;
-  if (video.readyState >= 2 && video.currentTime !== lastVT){
-    lastVT = video.currentTime;
-    const r = lm.detectForVideo(video, performance.now());
+  flush();
+  if (video.readyState >= 2 && video.currentTime !== lastVT && now - lastDet >= detMs){
+    lastVT = video.currentTime; lastDet = now;
+    const t0 = performance.now();
+    const r = lm.detectForVideo(video, t0);
+    detAvg = detAvg*.9 + (performance.now() - t0)*.1;
+    detMs = Math.min(125, Math.max(50, detAvg*3));   // computador lento → detecta menos vezes
     handle(r.landmarks || []);
   }
   requestAnimationFrame(tick);
@@ -96,7 +116,7 @@ function handle(hands){
 
   const h = hands[0], c = classify(h);
   if (c === S.cand) S.n++; else { S.cand = c; S.n = 1; }
-  const need = c === 'pinca' ? 2 : 3;              // estabilidade antes de trocar de gesto
+  const need = c === 'pinca' ? 2 : (detMs > 90 ? 2 : 3);              // estabilidade antes de trocar de gesto
   if (S.n >= need && S.g !== c) enter(c, h);
   act(S.g, h);
 }
@@ -109,11 +129,11 @@ function twoHands(a, b){
   const pa = {x:1 - a[9].x, y:a[9].y}, pb = {x:1 - b[9].x, y:b[9].y};
   const m = {x:(pa.x + pb.x)/2, y:(pa.y + pb.y)/2, d:Math.hypot(pa.x - pb.x, pa.y - pb.y)};
   if (!S.prev2){ S.prev2 = m; return; }
-  const p = S.prev2, k = .45;
+  const p = S.prev2, k = .6;
   const sm = {x:p.x + (m.x - p.x)*k, y:p.y + (m.y - p.y)*k, d:p.d + (m.d - p.d)*k};
   const dx = sm.x - p.x, dy = sm.y - p.y;
-  if (Math.abs(dx) + Math.abs(dy) > .0015) A.orbit(dx*5, dy*3.5);
-  if (sm.d > .03 && p.d > .03){ const ratio = p.d / sm.d; if (Math.abs(1 - ratio) > .003) A.zoom(Math.pow(ratio, 1.8)); }
+  if (Math.abs(dx) + Math.abs(dy) > .0015) orbitQ(dx*5, dy*3.5);
+  if (sm.d > .03 && p.d > .03){ const ratio = p.d / sm.d; if (Math.abs(1 - ratio) > .003) zoomQ(Math.pow(ratio, 1.8)); }
   S.prev2 = sm;
 }
 
@@ -140,9 +160,9 @@ function act(g, h){
     hideCursor();
     const p = {x:1 - h[9].x, y:h[9].y};
     if (S.prev){
-      const sm = {x:S.prev.x + (p.x - S.prev.x)*.5, y:S.prev.y + (p.y - S.prev.y)*.5};
+      const sm = {x:S.prev.x + (p.x - S.prev.x)*.65, y:S.prev.y + (p.y - S.prev.y)*.65};
       const dx = sm.x - S.prev.x, dy = sm.y - S.prev.y;
-      if (Math.abs(dx) + Math.abs(dy) > .0015) A.orbit(dx*6, dy*4);
+      if (Math.abs(dx) + Math.abs(dy) > .0015) orbitQ(dx*6, dy*4);
       S.prev = sm;
     } else S.prev = p;
   } else if (g === 'aponta'){
@@ -156,7 +176,7 @@ function act(g, h){
 
 function moveCursor(src){
   const nx = clamp((1 - src.x - .15)/.7, 0, 1), ny = clamp((src.y - .1)/.7, 0, 1);
-  if (!S.curOn){ S.cx = nx; S.cy = ny; } else { S.cx += (nx - S.cx)*.45; S.cy += (ny - S.cy)*.45; }
+  if (!S.curOn){ S.cx = nx; S.cy = ny; } else { S.cx += (nx - S.cx)*.6; S.cy += (ny - S.cy)*.6; }
   S.curOn = true; cur.hidden = false;
   cur.style.left = (S.cx * view.clientWidth) + 'px';
   cur.style.top = (S.cy * view.clientHeight) + 'px';
@@ -167,7 +187,7 @@ function draw(hands){
   octx.clearRect(0, 0, ov.width, ov.height);
   const W = ov.width, H = ov.height;
   hands.forEach((h, i) => {
-    octx.lineWidth = 3; octx.strokeStyle = 'rgba(255,255,255,.85)';
+    octx.lineWidth = 2; octx.strokeStyle = 'rgba(255,255,255,.85)';
     for (const c of HandLandmarker.HAND_CONNECTIONS){
       const a = h[c.start], b = h[c.end];
       octx.beginPath(); octx.moveTo(a.x*W, a.y*H); octx.lineTo(b.x*W, b.y*H); octx.stroke();

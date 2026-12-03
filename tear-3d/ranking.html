@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ranking TearHero – Raízes do Tear</title>
+<meta name="description" content="Ranking do TearHero, o jogo de ritmo com os pedais do tear.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧶</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tear.css">
+</head>
+<body class="page">
+<div class="page-wrap wide">
+  <header class="page-top">
+    <div>
+      <h1>Ranking TearHero</h1>
+      <p class="sub" style="margin:6px 0 0">Melhor peça concluída de cada participante, por nível</p>
+    </div>
+    <nav><a class="btn" href="index.html?jogar=1">Jogar</a><a class="btn ghost" href="cadastro.html">Cadastro</a><a class="btn ghost" href="index.html">Voltar ao tear</a></nav>
+  </header>
+
+  <div class="seg glass rk-niveis" role="tablist" aria-label="Nível">
+    <button role="tab" data-nivel="iniciante">Iniciante</button>
+    <button role="tab" data-nivel="artesao">Artesão</button>
+    <button role="tab" data-nivel="mestre">Mestre</button>
+  </div>
+  <div class="rk-tools">
+    <select class="in" id="f-un" aria-label="Filtrar por unidade"></select>
+    <label><input type="checkbox" id="auto" checked> Atualizar sozinho</label>
+    <button class="btn ghost" id="reload">Atualizar</button>
+  </div>
+
+  <div class="podio" id="podio"></div>
+  <div class="tbl-wrap glass">
+    <table class="rk" aria-describedby="upd">
+      <thead><tr><th class="n">#</th><th>Nome</th><th class="hide-sm">Unidade</th><th class="hide-sm">Curso</th><th class="n">Pontos</th><th class="n">Precisão</th><th class="n hide-sm">Combo</th><th class="n hide-sm">Partidas</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="8" class="empty">Carregando…</td></tr></tbody>
+    </table>
+  </div>
+  <p class="note" id="upd" style="margin-top:10px"></p>
+</div>
+
+<script src="assets/unidades.js"></script>
+<script src="assets/conta.js"></script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const sel = $('#f-un'), U = window.SENAI_SP;
+  sel.innerHTML = '<option value="">Todas as unidades</option>' +
+    [['Faculdades e campi', U.faculdades], ['Escolas SENAI', U.escolas]].map(([g, l]) =>
+      `<optgroup label="${g}">` + l.map(u => `<option value="${esc(u.nome + ' – ' + u.cidade)}">${esc(u.cidade + ' — ' + u.nome)}</option>`).join('') + '</optgroup>').join('');
+  try { const v = localStorage.getItem('tear.rkUn'); if (v) sel.value = v; } catch (_) {}
+
+  const me = Conta.atual();
+  const isMe = r => me && r.nome === me.nome && r.unidade === me.unidade && r.curso === me.curso;
+  const curto = u => String(u).replace(/^Faculdade (de Tecnologia )?SENAI (de Tecnologia )?/, 'Fac. SENAI ').replace(/^Escola SENAI /, '');
+  const fmt = n => Number(n || 0).toLocaleString('pt-BR');
+  const NIVEIS = { iniciante: 'Iniciante', artesao: 'Artesão', mestre: 'Mestre' };
+  const tabs = [...document.querySelectorAll('.rk-niveis button')];
+  let nivel = new URLSearchParams(location.search).get('nivel');
+  if (!NIVEIS[nivel]) { try { nivel = localStorage.getItem('tear.rkNivel'); } catch (_) {} }
+  if (!NIVEIS[nivel]) nivel = 'iniciante';
+  function marcarTab() { tabs.forEach(t => { const on = t.dataset.nivel === nivel; t.setAttribute('aria-pressed', on); t.setAttribute('aria-selected', on); }); }
+  tabs.forEach(t => t.addEventListener('click', () => { nivel = t.dataset.nivel; try { localStorage.setItem('tear.rkNivel', nivel); } catch (_) {} marcarTab(); load(); }));
+  marcarTab();
+
+  async function load() {
+    try {
+      const rows = await Conta.ranking(nivel, sel.value || null, 100);
+      $('#podio').innerHTML = rows.slice(0, 3).map(r => `
+        <div class="glass"><div class="pos">${r.posicao}º lugar · nota ${esc(r.nota)}</div><div class="nm">${esc(r.nome)}</div>
+        <div class="un">${esc(curto(r.unidade))}</div><div class="pt">${fmt(r.pontos)}</div><div class="un">${r.precisao}% de precisão · combo ${r.combo_max}×</div></div>`).join('');
+      $('#rows').innerHTML = rows.length ? rows.map(r => `
+        <tr class="${isMe(r) ? 'me-row' : ''}"><td class="n"><b>${r.posicao}</b></td>
+        <td><b>${esc(r.nome)}</b><span class="sub2">${esc(curto(r.unidade))}</span></td>
+        <td class="hide-sm">${esc(r.unidade)}</td><td class="hide-sm">${esc(r.curso)}</td>
+        <td class="n"><b>${fmt(r.pontos)}</b></td><td class="n">${r.precisao}% <span class="sub2">nota ${esc(r.nota)}</span></td><td class="n hide-sm">${r.combo_max}×</td><td class="n hide-sm">${r.partidas}</td></tr>`).join('')
+        : `<tr><td colspan="8" class="empty">${sel.value ? 'Ninguém desta unidade concluiu uma peça neste nível ainda.' : 'Ninguém concluiu uma peça neste nível ainda. Seja o primeiro!'}</td></tr>`;
+      $('#upd').textContent = `Nível ${NIVEIS[nivel]} · atualizado às ` + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + (me ? ` · Você está entrando como ${me.id}` : '');
+    } catch (x) {
+      $('#rows').innerHTML = `<tr><td colspan="8" class="empty">Não foi possível carregar o ranking (${esc(x.message)}).</td></tr>`;
+    }
+  }
+  sel.addEventListener('change', () => { try { localStorage.setItem('tear.rkUn', sel.value); } catch (_) {} load(); });
+  $('#reload').addEventListener('click', load);
+  setInterval(() => { if ($('#auto').checked && !document.hidden) load(); }, 15000);
+  load();
+})();
+</script>
+</body>
+</html>

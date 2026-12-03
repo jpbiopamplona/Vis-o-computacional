@@ -40,6 +40,11 @@
   <section class="m-content">
     <p class="lead">Toque numa peça do modelo ou abra um item da lista para ver o que ela faz. Arraste o modelo para girar e use dois dedos para aproximar.</p>
 
+    <div class="seg glass estilo-seg" role="group" aria-label="Estilo do modelo" style="margin-bottom:18px">
+      <button data-estilo-m="senai">Protótipo SENAI</button>
+      <button data-estilo-m="madeira">Tear tradicional</button>
+    </div>
+
     <h2>Como o tear funciona</h2>
     <ol class="m-steps">
       <li data-part="pedais"><b>1</b><div><strong>O pedal abre a cala</strong><span>O tecelão pisa um pedal. Pelo cordão, um quadro desce e o outro sobe, separando os fios do urdume em duas camadas.</span></div></li>
@@ -87,6 +92,20 @@
     li.addEventListener('click', function(){ T.setSel(li.dataset.part); });
   });
 })();
+</script>
+<script>
+  // a lista de peças é montada com os textos do estilo escolhido; trocar recarrega a página
+  (function(){
+    var atual = 'senai'; try { if (localStorage.getItem('tear.estilo') === 'madeira') atual = 'madeira'; } catch (e) {}
+    document.querySelectorAll('[data-estilo-m]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.estiloM === atual));
+      b.addEventListener('click', function(){
+        if (b.dataset.estiloM === atual) return;
+        try { localStorage.setItem('tear.estilo', b.dataset.estiloM); } catch (e) {}
+        location.reload();
+      });
+    });
+  })();
 </script>
 </body>
 </html>

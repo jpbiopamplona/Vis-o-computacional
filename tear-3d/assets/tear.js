@@ -140,6 +140,49 @@ function woodTex(){
   for (let i=0;i<5;i++){ g.fillStyle='rgba(60,30,10,.18)'; g.beginPath(); g.ellipse(Math.random()*64, Math.random()*512, 3, 9, 0, 0, Math.PI*2); g.fill(); }
   return tex(c);
 }
+/* ---------- estilo do modelo: protótipo SENAI (chapa azul) ou tear tradicional (madeira) ---------- */
+let ESTILO = 'senai';
+try { if (localStorage.getItem('tear.estilo') === 'madeira') ESTILO = 'madeira'; } catch (_) {}
+const SENAI_BLUE = 0x2747b4;
+// Chapa lateral: azul com furos de parafuso nas bordas; o "SENAI" é vazado pelo alphaMap
+function panelTextures(){
+  const w = 512, h = 736;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#2d4fc0'); gr.addColorStop(.5,'#2645b0'); gr.addColorStop(1,'#203c9c');
+  g.fillStyle = gr; g.fillRect(0,0,w,h);
+  for (let i=0;i<900;i++){ g.fillStyle = `rgba(255,255,255,${Math.random()*0.035})`; g.fillRect(Math.random()*w, Math.random()*h, 1+Math.random()*3, 1); }
+  const bolt = (x,y) => { g.fillStyle='#14204d'; g.beginPath(); g.arc(x,y,7,0,7); g.fill(); g.fillStyle='#c9ced6'; g.beginPath(); g.arc(x,y,5,0,7); g.fill(); g.fillStyle='rgba(0,0,0,.25)'; g.fillRect(x-4,y-.8,8,1.6); };
+  for (let y=40; y<h-20; y+=56){ bolt(18,y); bolt(w-18,y); }
+  const a = document.createElement('canvas'); a.width = w; a.height = h; const ga = a.getContext('2d');
+  ga.fillStyle = '#fff'; ga.fillRect(0,0,w,h);
+  ga.fillStyle = '#000'; ga.textAlign = 'center'; ga.textBaseline = 'middle';
+  ga.font = '900 112px Arial Black, Arial, sans-serif';
+  'SENAI'.split('').forEach((ch, i) => ga.fillText(ch, w*0.5, h*0.2 + i*h*0.135));
+  const map = new THREE.CanvasTexture(c); map.encoding = THREE.sRGBEncoding; map.anisotropy = 4;
+  const alpha = new THREE.CanvasTexture(a);
+  return { map, alpha };
+}
+const PARTS_SENAI = {
+  estrutura:'Duas chapas laterais de aço pintadas de azul, com "SENAI" vazado, unidas por travessas e perfis aparafusados. É o protótipo que o grupo montou para simular o tear.',
+  castelo:'Perfis em U de chapa dobrada no alto do tear, de uma chapa lateral à outra.',
+  batente:'Braços pretos articulados embaixo, com um rolo preto no alto que serve de pegador, e o pente de lâminas finas por onde passam os fios do urdume.',
+  pedais:'Duas chapas azuis presas a um eixo de aço. O apoio do eixo fica na frente, fora da estrutura.',
+  encosto:'Tubo preto horizontal no alto da parte de trás.',
+  peito:'Tubo preto horizontal na frente, do lado de quem tece.',
+  rolo_urdume:'Cilindro preto na parte de trás, onde fica enrolado o urdume.',
+  rolo_tecido:'Cilindro preto na frente, abaixo do peitoral.',
+  tiras:{o:'Retalhos de tecido cortados em tiras longas e enrolados em novelos.', c:'Os novelos ficam ao lado do tear para trocar de cor rápido. É isso que dá ao tapete as listras e reaproveita tecido que seria descartado.'}
+};
+const PARTS_ORIG = {};
+function applyPartTexts(){
+  for (const k in PARTS_SENAI){
+    const ov = typeof PARTS_SENAI[k] === 'string' ? { o: PARTS_SENAI[k] } : PARTS_SENAI[k];
+    if (!(k in PARTS_ORIG)) PARTS_ORIG[k] = { o: PARTS[k].o, f: PARTS[k].f, c: PARTS[k].c };
+    Object.assign(PARTS[k], PARTS_ORIG[k], ESTILO === 'senai' ? ov : {});
+  }
+}
+applyPartTexts();
+
 const PICKS_PER_TILE = 85, TILE_LEN = 60;
 function clothCanvas(){
   const c = document.createElement('canvas'); c.width = 256; c.height = PICKS_PER_TILE*6; const g = c.getContext('2d');
@@ -173,6 +216,9 @@ floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
 
 /* ---------- helpers de construção ---------- */
 let loom = null, G = {}, partMats = {}, geo = {}, dyn = {};
+let heroClothTex = null, heroClothRollTex = null;
+let heroMode = false, heroGlowActive = false, heroSavedCam = null, heroStepAnim = null;
+const heroFlashTimers = { pedal0: null, pedal1: null, beater: null };
 const V = (x,y,z) => new THREE.Vector3(x,y,z);
 function M(part, opts, kind){
   const m = kind === 'line' ? new THREE.LineBasicMaterial(opts) : new THREE.MeshStandardMaterial(Object.assign({roughness:.8, metalness:0}, opts));
@@ -225,11 +271,50 @@ function build(){
   const n = Math.max(24, Math.round(L*0.8));
   geo = {W,D,H,L,s,xo,zf,zb,zc,hP,rb,yb,yw,pivotZ,th0,th1,zF,zh,n,zr,zcr};
 
+  const SEN = ESTILO === 'senai';
+  // materiais de cada estilo
+  const metal = (part, color, rough) => M(part, {color, roughness: rough == null ? .42 : rough, metalness:.35});
+  const blue  = part => metal(part, SENAI_BLUE);
+  const black = part => metal(part, 0x1c1e22, .5);
+  const steel = part => M(part, {color:0xa4acb4, roughness:.3, metalness:.8});
+  const pick  = (part, woodOpts) => SEN ? blue(part) : M(part, woodOpts || {map:TX.wood, roughness:.85});
+
   const wood  = M('estrutura', {map:TX.wood, roughness:.85});
   const pad   = M('estrutura', {color:0xeeeeea, roughness:.6});
 
   /* estrutura */
-  for (const sx of [-1,1]){
+  if (SEN){
+    // chapas laterais com SENAI vazado + dobras nas bordas
+    if (!TX.panel) TX.panel = panelTextures();
+    const pm = M('estrutura', {color:0xffffff, map:TX.panel.map, alphaMap:TX.panel.alpha, alphaTest:.5, side:THREE.DoubleSide, roughness:.42, metalness:.35});
+    const pdepth = new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking, alphaMap:TX.panel.alpha, alphaTest:.5});
+    const bl = blue('estrutura');
+    const ph = H - 4, pd = D - 6;
+    for (const sx of [-1,1]){
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(pd, ph), pm);
+      pl.rotation.y = sx * Math.PI/2; pl.position.set(sx*(xo+s/2), ph/2, 0);
+      pl.customDepthMaterial = pdepth; tag(pl, 'estrutura');
+      const ix = sx*(xo+s/2) - sx*2;                      // dobras viradas para dentro
+      box('estrutura', 4, ph, .8, ix, ph/2,  pd/2, bl);
+      box('estrutura', 4, ph, .8, ix, ph/2, -pd/2, bl);
+      box('estrutura', 4, .8, pd, ix, ph, 0, bl);
+      box('estrutura', 4, .8, pd, ix, .4, 0, bl);
+      box('estrutura', 3, 3, pd-8, sx*(xo-1), hP-14, 0, bl);   // reforço interno
+    }
+    // travessas de baixo (perfil em U) e travessa do meio
+    for (const z of [pd/2-4, -pd/2+4]){
+      box('estrutura', 2*xo+s-8, .8, 8, 0, 1.2, z, bl);
+      box('estrutura', 2*xo+s-8, 4, .8, 0, 3, z+3.6, bl);
+      box('estrutura', 2*xo+s-8, 4, .8, 0, 3, z-3.6, bl);
+    }
+    box('estrutura', 2*xo+s-8, 3.5, 3.5, 0, 18, zb+6, bl);
+    // perfis em U de cima, na frente e atrás
+    for (const z of [pd/2-6, -pd/2+6]){
+      box('estrutura', 2*xo+s-8, .8, 10, 0, ph-.4, z, bl);
+      box('estrutura', 2*xo+s-8, 5, .8, 0, ph-3, z+4.6, bl);
+      box('estrutura', 2*xo+s-8, 5, .8, 0, ph-3, z-4.6, bl);
+    }
+  } else for (const sx of [-1,1]){
     box('estrutura', s,hP,s, sx*xo,hP/2,zf, wood);
     box('estrutura', s,hP,s, sx*xo,hP/2,zb, wood);
     box('estrutura', s,H,s,  sx*xo,H/2,zc, wood);
@@ -238,18 +323,28 @@ function build(){
     strut('estrutura', V(sx*xo,H-45,zc), V(sx*xo,hP-14,zb+22), s*.8, wood);
     for (const z of [zf,zb,zc]) box('estrutura', s+2,1.2,s+2, sx*xo,.6,z, pad);
   }
-  box('estrutura', 2*xo-s, s, s*.9, 0,18,zf, wood);
-  box('estrutura', 2*xo-s, s, s*.9, 0,18,zb, wood);
+  if (!SEN){
+    box('estrutura', 2*xo-s, s, s*.9, 0,18,zf, wood);
+    box('estrutura', 2*xo-s, s, s*.9, 0,18,zb, wood);
+  }
 
   /* castelo */
-  const woodC = M('castelo', {map:TX.wood, roughness:.85});
-  const leather = M('castelo', {color:0xc38a5a, roughness:.7});
-  box('castelo', W+14, s*.9, s, 0, H-3, zc, woodC);
-  box('castelo', 2*xo-s, s*.9, s*.8, 0, H-22, zc, woodC);
+  const woodC = pick('castelo');
+  const leather = SEN ? black('castelo') : M('castelo', {color:0xc38a5a, roughness:.7});
+  if (SEN){
+    // perfil em U no alto, apoiado nas chapas laterais
+    box('castelo', 2*xo+s, .8, 10, 0, H-4, zc, woodC);
+    box('castelo', 2*xo+s, 6, .8, 0, H-7, zc+4.6, woodC);
+    box('castelo', 2*xo+s, 6, .8, 0, H-7, zc-4.6, woodC);
+    box('castelo', 2*xo-s, 3, 3, 0, H-22, zc, woodC);
+  } else {
+    box('castelo', W+14, s*.9, s, 0, H-3, zc, woodC);
+    box('castelo', 2*xo-s, s*.9, s*.8, 0, H-22, zc, woodC);
+  }
   for (const x of [-L*.28, 0, L*.28]) box('castelo', 4, 22, s+2, x, H-11, zc, leather);
 
   /* quadros de liços */
-  const woodQ = M('quadros', {map:TX.wood, roughness:.85});
+  const woodQ = SEN ? metal('quadros', 0x5f6872, .4) : M('quadros', {map:TX.wood, roughness:.85});
   const hedMat = M('quadros', {color:0xe8dcc0}, 'line');
   dyn.shafts = [];
   [-3, 3].forEach((dz, k) => {
@@ -268,13 +363,17 @@ function build(){
   dyn.cords = lines('cordoes', 12, M('cordoes', {color:0x2f6fb3}, 'line'));
 
   /* batente */
-  const woodB = M('batente', {map:TX.wood, roughness:.85});
+  const woodB = SEN ? black('batente') : M('batente', {map:TX.wood, roughness:.85});
   const reedMat = M('batente', {color:0x5b6166}, 'line');
   const pv = new THREE.Group(); pv.position.set(0, pivotY, pivotZ); G.batente.add(pv); dyn.beater = pv;
-  cylX('batente', 1.6, 2*xo-s, 0,0,0, woodB, pv, 16);
-  for (const sx of [-1,1]) box('batente', 3, reedR+10, 4, sx*(L/2+7), (reedR+10)/2, 0, woodB, pv);
+  cylX('batente', 1.6, 2*xo-s, 0,0,0, SEN ? steel('batente') : woodB, pv, 16);
+  for (const sx of [-1,1]) box('batente', 3, reedR+10, SEN ? 2 : 4, sx*(L/2+7), (reedR+10)/2, 0, woodB, pv);
   box('batente', L+16, 4, 6, 0, reedR-12, 0, woodB, pv);
-  box('batente', L+20, 5, 5, 0, reedR+10, 0, woodB, pv);
+  if (SEN){
+    // rolo preto no alto, mais largo que os braços, com tampas nas pontas
+    cylX('batente', 3.2, L+26, 0, reedR+11, 0, woodB, pv, 24);
+    for (const sx of [-1,1]) cylX('batente', 3.8, 1.4, sx*(L/2+13), reedR+11, 0, woodB, pv, 24);
+  } else box('batente', L+20, 5, 5, 0, reedR+10, 0, woodB, pv);
   const dents = lines('batente', (n+1)*2, reedMat, pv); const da = dents.geometry.attributes.position.array;
   for (let i=0;i<=n;i++){ const x = -L/2 + i*L/n; da.set([x,reedR-10,0, x,reedR+7.5,0], i*6); }
   dents.geometry.attributes.position.needsUpdate = true;
@@ -285,17 +384,17 @@ function build(){
   cylX('navete', 1.8, 14, 0, 2.6, 0, M('navete', {color:0xd9909e, roughness:.9}), nv, 16);
 
   /* encosto e peitoral */
-  const pvc = M('encosto', {color:0xece7da, roughness:.55});
+  const pvc = SEN ? black('encosto') : M('encosto', {color:0xece7da, roughness:.55});
   cylX('encosto', rb, W+4, 0, yb, zb, pvc);
-  const pvc2 = M('peito', {color:0xece7da, roughness:.55});
+  const pvc2 = SEN ? black('peito') : M('peito', {color:0xece7da, roughness:.55});
   cylX('peito', rb, W+4, 0, yb, zf, pvc2);
 
   /* rolo de urdume + discos */
   const rw = new THREE.Group(); rw.position.set(0, yr, zr); G.rolo_urdume.add(rw); dyn.warpRoll = rw;
-  const woodR = M('rolo_urdume', {map:TX.wood, roughness:.85});
+  const woodR = SEN ? black('rolo_urdume') : M('rolo_urdume', {map:TX.wood, roughness:.85});
   cylX('rolo_urdume', 3, W+6, 0,0,0, woodR, rw, 20);
   cylX('rolo_urdume', rWarp, L, 0,0,0, M('rolo_urdume', {map:TX.warp, roughness:.9}), rw);
-  const discM = M('rolo_urdume', {color:0xf3f3ef, roughness:.45});
+  const discM = SEN ? blue('rolo_urdume') : M('rolo_urdume', {color:0xf3f3ef, roughness:.45});
   const holeM = M('rolo_urdume', {color:0x2a2d2f, roughness:.9});
   for (const sx of [-1,1]){
     cylX('rolo_urdume', 24, 1.8, sx*(L/2+5), 0,0, discM, rw, 48);
@@ -305,30 +404,36 @@ function build(){
 
   /* rolo de tecido + catraca */
   const rc = new THREE.Group(); rc.position.set(0, ycr, zcr); G.rolo_tecido.add(rc);
-  const woodT = M('rolo_tecido', {map:TX.wood, roughness:.85});
+  const woodT = SEN ? black('rolo_tecido') : M('rolo_tecido', {map:TX.wood, roughness:.85});
   cylX('rolo_tecido', 3, W+6, 0,0,0, woodT, rc, 20);
   cylX('rolo_tecido', 10, 2.5, -(L/2+6), 0,0, M('rolo_tecido', {color:0x3b2a1d, roughness:.6}), rc, 24);
   box('rolo_tecido', 2, 12, 2, -(L/2+8.5), 6, 0, woodT, rc);
   const cr = new THREE.Group(); cr.position.set(0, ycr, zcr); G.tecido.add(cr); dyn.clothRoll = cr;
-  cylX('tecido', rCloth, L, 0,0,0, M('tecido', {map:TX.clothRoll, roughness:.95}), cr);
+  const clothRollMesh = cylX('tecido', rCloth, L, 0,0,0, M('tecido', {map:heroClothRollTex || TX.clothRoll, roughness:.95}), cr);
+  dyn.clothRollMesh = clothRollMesh;
 
   /* tapete (faixa) */
   const path = [[yw, zF], [yw, zf]];
   for (let a=80; a>=-50; a-=10){ const r = a*Math.PI/180; path.push([yb + (rb+.3)*Math.sin(r), zf + (rb+.3)*Math.cos(r)]); }
   path.push([ycr + rCloth*Math.sin(.35), zcr + rCloth*Math.cos(.35)]);
-  const clothMesh = new THREE.Mesh(ribbon(path, -L/2, L/2, TILE_LEN), M('tecido', {map:TX.cloth, roughness:.95, side:THREE.DoubleSide}));
+  const clothMesh = new THREE.Mesh(ribbon(path, -L/2, L/2, TILE_LEN), M('tecido', {map:heroClothTex || TX.cloth, roughness:.95, side:THREE.DoubleSide}));
   tag(clothMesh, 'tecido');
+  dyn.clothMesh = clothMesh;
 
   /* pedais */
-  const woodP = M('pedais', {map:TX.wood, roughness:.85});
-  cylX('pedais', 1.8, 44, 0, 4, zh, woodP, null, 12);
+  const woodP = pick('pedais');
+  cylX('pedais', SEN ? 1 : 1.8, SEN ? 54 : 44, 0, 4, zh, SEN ? steel('pedais') : woodP, null, 12);
   box('pedais', 50, 2, 12, 0, 1, zh, woodP);                          // base do apoio no chão
   for (const sx of [-1,1]) box('pedais', 4, 9, 9, sx*22, 4.5, zh, woodP); // mancais do eixo
   dyn.treadles = [];
   const tlen = zh - (zc - 12);        // do eixo até passar um pouco dos cordões
   [-11, 11].forEach(x => {
     const tg = new THREE.Group(); tg.position.set(x, 4, zh); G.pedais.add(tg);
-    box('pedais', 6, 3, tlen, 0, 1.5, -tlen/2, woodP, tg);
+    if (SEN){
+      // pedal de chapa dobrada: placa larga com abas
+      box('pedais', 9, .8, tlen, 0, 1.4, -tlen/2, woodP, tg);
+      for (const ex of [-4.2, 4.2]) box('pedais', .8, 2.6, tlen, ex, 2.4, -tlen/2, woodP, tg);
+    } else box('pedais', 6, 3, tlen, 0, 1.5, -tlen/2, woodP, tg);
     dyn.treadles.push(tg);
   });
 
@@ -345,13 +450,21 @@ function build(){
 
   /* tiras de retalho */
   const pal = [0x7fb0e0, 0xb2323f, 0x5c8f4e, 0x22304a, 0xe7dfc9, 0x9a7b4f, 0x3f7fbf, 0x7d2a3c, 0x9fc28a, 0xd0c7b4];
-  for (let i=0;i<16;i++){
+  if (SEN){
+    // no protótipo, as tiras ficam enroladas em novelos no chão, ao lado do tear
+    const roll = (x, y, z, r, c, rot) => { const m = cylX('tiras', r, 9, x, y, z, M('tiras', {color:c, roughness:.95}), null, 20); m.rotation.y = rot; };
+    const bx = W/2 + 22, bz = zf - 18;
+    [[0,0],[13,1],[26,2],[6,3],[19,4]].forEach(([dz, i], k) => {
+      const y = k < 3 ? 6 : 17.5, z = bz - dz + (k < 3 ? 0 : 0);
+      roll(bx + (k % 2 ? 2 : -2), y, z, 6, pal[(i*3) % pal.length], Math.PI/2 + (Math.random()-.5)*.4);
+    });
+  } else for (let i=0;i<16;i++){
     const h = 70 + Math.random()*60, w = 2.4 + Math.random()*2.2;
     const m = box('tiras', w, h, .35, W/2 + 1 + Math.random()*6, H-4-h/2, zc - 4 + Math.random()*8, M('tiras', {color:pal[i%pal.length], roughness:.95}));
     m.rotation.y = (Math.random()-.5)*.8;
   }
   const pink = M('tiras', {color:0xd9a39b, roughness:.95});
-  for (let i=0;i<28;i++){
+  if (!SEN) for (let i=0;i<28;i++){
     const top = V(-(W/2+1) + Math.random()*2, yb, zf + (Math.random()-.5)*4);
     const bot = V(top.x - 4 - Math.random()*12, 2 + Math.random()*8, top.z + (Math.random()-.3)*16);
     strut('tiras', top, bot, .55, pink, null, true);
@@ -375,12 +488,13 @@ function applyPose(p){
   const g = geo, d = 7;
   const off = [-d*p.shed, d*p.shed];
   dyn.shafts.forEach((sg,k) => sg.position.y = g.yw + off[k]);
-  const rest = 0.075, press = 0.012;   // ponta levantada em repouso; ao pisar, a ponta desce e puxa o quadro
+  const rest = 0.08, press = -0.01;   // ponta levantada em repouso; ao pisar, a ponta desce e puxa o quadro
   dyn.treadles[0].rotation.x = rest + (press-rest)*Math.max(p.shed,0);
   dyn.treadles[1].rotation.x = rest + (press-rest)*Math.max(-p.shed,0);
   dyn.beater.rotation.x = g.th0 + (g.th1-g.th0)*p.beat;
 
-  const span = g.L/2 + 20;
+  // no protótipo a naveta para antes das chapas laterais
+  const span = ESTILO === 'senai' ? Math.min(g.L/2 + 20, g.xo - 15) : g.L/2 + 20;
   dyn.shuttle.position.set(p.dir*(-span + 2*span*p.sh), g.yw - .6, g.zc + 9);
 
   // urdume dinâmico
@@ -404,7 +518,9 @@ function applyPose(p){
   });
   dyn.cords.geometry.attributes.position.needsUpdate = true;
 
-  TX.cloth.offset.y = -p.adv / PICKS_PER_TILE;
+  if (!heroClothTex) {
+    TX.cloth.offset.y = -p.adv / PICKS_PER_TILE;
+  }
   dyn.clothRoll.rotation.x = -p.adv * (TILE_LEN/PICKS_PER_TILE) / 9;
   dyn.warpRoll.rotation.x = -p.adv * (TILE_LEN/PICKS_PER_TILE) / 11;
   picksEl.textContent = `${p.pick} ${p.pick === 1 ? 'passada' : 'passadas'}`;
@@ -432,8 +548,8 @@ function highlight(){
     $('#info-group').textContent = p.g; $('#info-name').textContent = p.n;
     $('#info-o').textContent = p.o; $('#info-f').textContent = p.f; $('#info-c').textContent = p.c;
     $('#info-count').textContent = `${TOUR.indexOf(selected)+1} de ${TOUR.length}`;
-    info.classList.add('show'); info.scrollTop = 0;
-  } else info.classList.remove('show');
+    info.classList.add('show'); info.scrollTop = 0; document.body.classList.add('info-on');
+  } else { info.classList.remove('show'); document.body.classList.remove('info-on'); }
   if (window.TEAR_ON_SELECT) window.TEAR_ON_SELECT(selected);
 }
 function applyFade(v){
@@ -533,6 +649,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); tween = null; ctl.r = cl
 
 const ray = new THREE.Raycaster(); ray.params.Line.threshold = 0.8;
 function pick(cx, cy){
+  if (heroMode) return;
   const r = cv.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((cx-r.left)/r.width*2-1, -(cy-r.top)/r.height*2+1), camera);
   const hit = ray.intersectObject(loom, true).find(h => h.object.userData.part && vis[h.object.userData.part]);
@@ -548,7 +665,12 @@ function partAtClient(cx, cy){
 /* ---------- painel ---------- */
 const picksEl = $('#picks');
 let playing = true, speed = 1, T = 0.05;
-$('#play').addEventListener('click', () => { playing = !playing; $('#play').textContent = playing ? 'Pausar' : 'Tecer'; });
+$('#play').addEventListener('click', () => {
+  playing = !playing;
+  if (playing && window.loomHardware) window.loomHardware.hardwareActive = false;
+  $('#play').textContent = playing ? 'Pausar' : 'Tecer';
+  renderProd();
+});
 $('#speed').addEventListener('input', e => { speed = +e.target.value; $('#speed-o').textContent = speed.toFixed(1).replace('.', ',') + '×'; });
 let explodeGoal = 0;
 function setExplode(v){ explodeGoal = v; $('#explode').value = v; $('#explode-o').textContent = Math.round(v*100) + '%'; $('#explode-btn').setAttribute('aria-pressed', v > .05); }
@@ -601,15 +723,228 @@ window.TEAR = { PARTS, TOUR, GROUPS, setSel: k => setSel(k), get selected(){ ret
 
 /* ---------- API para o controle por gestos ---------- */
 window.loomAPI = {
-  orbit(dth, dph){ tween = null; lastInput = performance.now(); ctl.theta -= dth; ctl.phi = clamp(ctl.phi - dph, .12, 1.52); },
-  zoom(f){ tween = null; lastInput = performance.now(); ctl.r = clamp(ctl.r*f, 120, 900); },
+  // durante o TearHero os gestos não mexem na câmera nem selecionam peças
+  orbit(dth, dph){ if (heroMode) return; tween = null; lastInput = performance.now(); ctl.theta -= dth; ctl.phi = clamp(ctl.phi - dph, .12, 1.52); },
+  zoom(f){ if (heroMode) return; tween = null; lastInput = performance.now(); ctl.r = clamp(ctl.r*f, 120, 900); },
   partAt(nx, ny){
+    if (heroMode) return null;
     ray.setFromCamera(new THREE.Vector2(nx*2-1, -ny*2+1), camera);
     const hit = ray.intersectObject(loom, true).find(h => h.object.userData.part && vis[h.object.userData.part]);
     return hit ? hit.object.userData.part : null;
   },
-  select(k){ lastInput = performance.now(); if (k) select(k); else setSel(null); },
+  select(k){ if (heroMode) return; lastInput = performance.now(); if (k) select(k); else setSel(null); },
   name(k){ return PARTS[k] ? PARTS[k].n : ''; }
+};
+
+/* ---------- troca do estilo do modelo ---------- */
+function setEstilo(e){
+  ESTILO = e === 'madeira' ? 'madeira' : 'senai';
+  try { localStorage.setItem('tear.estilo', ESTILO); } catch (_) {}
+  applyPartTexts(); build(); applyPose(pose(T));
+  if (heroClothTex && dyn.clothMesh){ dyn.clothMesh.material.map = heroClothTex; dyn.clothRollMesh.material.map = heroClothRollTex; }
+  document.querySelectorAll('[data-estilo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.estilo === ESTILO)));
+  if (selected) highlight();
+}
+document.querySelectorAll('[data-estilo]').forEach(b => {
+  b.setAttribute('aria-pressed', String(b.dataset.estilo === ESTILO));
+  b.addEventListener('click', () => setEstilo(b.dataset.estilo));
+});
+window.loomAPI.setEstilo = setEstilo;
+window.loomAPI.estilo = () => ESTILO;
+
+/* ---------- API para controle por hardware físico (ESP32) e TearHero ---------- */
+// Dá a uma malha um material só dela (para piscar um pedal sem acender o outro) e registra a cópia
+// junto da peça, para a seleção e o esmaecimento continuarem valendo para ela.
+function ownMaterial(mesh){
+  if (!mesh.userData.ownMat){
+    const part = mesh.userData.part;
+    const c = mesh.material.clone();
+    if (part) (partMats[part] = partMats[part] || []).push(c);
+    mesh.material = c;
+    mesh.userData.ownMat = true;
+  }
+  return mesh.material;
+}
+
+function parseHexColor(colorHex, fallback){
+  if (typeof colorHex === 'number') return colorHex;
+  if (typeof colorHex === 'string'){
+    const cleaned = colorHex.replace('#', '');
+    const parsed = parseInt(cleaned, 16);
+    if (!Number.isNaN(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+window.loomHardware = {
+  hardwareActive: false,
+  get playing(){ return playing; },
+  set playing(v){
+    playing = v;
+    const btn = $('#play');
+    if (btn) btn.textContent = playing ? 'Pausar' : 'Tecer';
+    renderProd();
+  },
+  get T(){ return T; },
+  set T(v){
+    T = Math.max(0, v);
+    applyPose(pose(T));
+    updCycle();
+    renderProd();
+  },
+  flashPedal(index, colorHex, intensity){
+    if (dyn.treadles && dyn.treadles[index]){
+      const mesh = dyn.treadles[index].children[0];
+      if (mesh && mesh.material){
+        ownMaterial(mesh);
+        const timerKey = index === 0 ? 'pedal0' : 'pedal1';
+        if (heroFlashTimers[timerKey]) clearTimeout(heroFlashTimers[timerKey]);
+        mesh.material.emissive.setHex(parseHexColor(colorHex, index === 0 ? 0x3498db : 0xf39c12));
+        mesh.material.emissiveIntensity = typeof intensity === 'number' ? intensity : 0.9;
+        heroFlashTimers[timerKey] = setTimeout(() => {
+          if (mesh.material) {
+            mesh.material.emissive.setHex(0x000000);
+            mesh.material.emissiveIntensity = 0;
+          }
+          heroFlashTimers[timerKey] = null;
+        }, 420);
+      }
+    }
+  },
+  flashBeater(colorHex, intensity){
+    if (dyn.beater){
+      if (heroFlashTimers.beater) clearTimeout(heroFlashTimers.beater);
+      const col = parseHexColor(colorHex, 0x2ecc71);
+      const em = typeof intensity === 'number' ? intensity : 0.8;
+      dyn.beater.traverse(child => {
+        if (child.isMesh && child.material){
+          ownMaterial(child);
+          child.material.emissive.setHex(col);
+          child.material.emissiveIntensity = em;
+        }
+      });
+      heroFlashTimers.beater = setTimeout(() => {
+        if (dyn.beater) {
+          dyn.beater.traverse(child => {
+            if (child.isMesh && child.material){
+              child.material.emissive.setHex(0x000000);
+              child.material.emissiveIntensity = 0;
+            }
+          });
+        }
+        heroFlashTimers.beater = null;
+      }, 360);
+    }
+  },
+  setClothTextureCanvas(canvas){
+    if (!canvas) return null;
+    if (heroClothTex) { heroClothTex.dispose(); heroClothTex = null; }
+    if (heroClothRollTex) { heroClothRollTex.dispose(); heroClothRollTex = null; }
+
+    heroClothTex = new THREE.CanvasTexture(canvas);
+    heroClothTex.encoding = THREE.sRGBEncoding;
+    heroClothTex.flipY = false;
+    heroClothTex.wrapS = THREE.ClampToEdgeWrapping;
+    heroClothTex.wrapT = THREE.ClampToEdgeWrapping;
+    heroClothTex.repeat.set(1, 0.92);
+    heroClothTex.offset.set(0, -0.18);
+    heroClothTex.anisotropy = 4;
+
+    heroClothRollTex = new THREE.CanvasTexture(canvas);
+    heroClothRollTex.encoding = THREE.sRGBEncoding;
+    heroClothRollTex.center.set(0.5, 0.5);
+    heroClothRollTex.rotation = Math.PI / 2;
+    heroClothRollTex.wrapS = THREE.RepeatWrapping;
+    heroClothRollTex.wrapT = THREE.RepeatWrapping;
+    heroClothRollTex.repeat.set(1, 3);
+    heroClothRollTex.anisotropy = 4;
+
+    if (dyn.clothMesh && dyn.clothMesh.material){
+      dyn.clothMesh.material.map = heroClothTex;
+      dyn.clothMesh.material.needsUpdate = true;
+    }
+    if (dyn.clothRollMesh && dyn.clothRollMesh.material){
+      dyn.clothRollMesh.material.map = heroClothRollTex;
+      dyn.clothRollMesh.material.needsUpdate = true;
+    }
+    return {
+      markClothDirty(){
+        if (heroClothTex) heroClothTex.needsUpdate = true;
+        if (heroClothRollTex) heroClothRollTex.needsUpdate = true;
+      }
+    };
+  },
+  restoreDefaultCloth(){
+    if (dyn.clothMesh && dyn.clothMesh.material){
+      dyn.clothMesh.material.map = TX.cloth;
+      dyn.clothMesh.material.needsUpdate = true;
+    }
+    if (dyn.clothRollMesh && dyn.clothRollMesh.material){
+      dyn.clothRollMesh.material.map = TX.clothRoll;
+      dyn.clothRollMesh.material.needsUpdate = true;
+    }
+    if (heroClothTex) { heroClothTex.dispose(); heroClothTex = null; }
+    if (heroClothRollTex) { heroClothRollTex.dispose(); heroClothRollTex = null; }
+  },
+  triggerHeroWeaveStep(sensor, colorHex, isPowerActive){
+    const intensity = isPowerActive ? 1.35 : 0.95;
+    const basePick = Math.floor(T);
+    const frac = T - basePick;
+    let targetT = T + 0.42;
+
+    if (sensor === 'pedal_esq'){
+      this.flashPedal(0, colorHex || '#3498db', intensity);
+      let nextEven = (basePick % 2 === 0) ? basePick : basePick + 1;
+      if (nextEven === basePick && frac > 0.45) nextEven += 2;
+      targetT = nextEven + 0.45;
+    } else if (sensor === 'pedal_dir'){
+      this.flashPedal(1, colorHex || '#f39c12', intensity);
+      let nextOdd = (basePick % 2 !== 0) ? basePick : basePick + 1;
+      if (nextOdd === basePick && frac > 0.45) nextOdd += 2;
+      targetT = nextOdd + 0.45;
+    } else if (sensor === 'batente'){
+      this.flashBeater(colorHex || '#2ecc71', intensity);
+      targetT = (frac > 0.8 ? basePick + 1 : basePick) + 0.96;
+    }
+    heroStepAnim = { from: T, to: targetT, t: 0, dur: 0.16 };
+  },
+  setHeroCamera(active){
+    heroMode = Boolean(active);
+    if (heroMode){
+      if (!heroSavedCam){
+        heroSavedCam = { theta: ctl.theta, phi: ctl.phi, r: ctl.r, tg: ctl.target.clone() };
+      }
+      if (selected) setSel(null);
+      if (explodeGoal > 0.01) setExplode(0);
+      // Posiciona o tear à direita-centro em ângulo frontal-isométrico para destacar o tecido colorido
+      let dth = 0.28 - ctl.theta;
+      dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+      tweenTo({ theta: ctl.theta + dth, phi: 1.18, r: 355, tg: V(-56, 76, 12) });
+    } else {
+      heroStepAnim = null;
+      this.setHeroGlow(false);
+      const back = heroSavedCam || { theta: VIEWS.iso.theta, phi: VIEWS.iso.phi, r: VIEWS.iso.r, tg: V(...VIEWS.iso.t) };
+      let dth = back.theta - ctl.theta;
+      dth = Math.atan2(Math.sin(dth), Math.cos(dth));
+      tweenTo({ theta: ctl.theta + dth, phi: back.phi, r: back.r, tg: back.tg.clone() });
+      heroSavedCam = null;
+      lastInput = performance.now();
+    }
+  },
+  setHeroGlow(active){
+    heroGlowActive = Boolean(active);
+    if (heroGlowActive){
+      rim.color.setHex(0xffc857);
+      rim.intensity = 1.25;
+      fill.color.setHex(0xff8ec6);
+      fill.intensity = 0.55;
+    } else {
+      rim.color.setHex(0xffe6d2);
+      rim.intensity = 0.35;
+      fill.color.setHex(0xdfe8ff);
+      fill.intensity = 0.3;
+    }
+  }
 };
 
 /* ---------- interface de apresentação ---------- */
@@ -661,6 +996,7 @@ if (camStatus && toast !== NIL) new MutationObserver(() => {      // só existe 
 }).observe(camStatus, {childList:true, characterData:true, subtree:true});
 
 document.addEventListener('keydown', e => {
+  if (document.body.classList.contains('hero-on')) return;
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   markInput();
   if (e.key === 'ArrowRight'){ e.preventDefault(); step(1); }
@@ -670,58 +1006,78 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'e' || e.key === 'E') setExplode(explodeGoal > .05 ? 0 : .8);
 });
 
-/* ---------- produção de tecido ----------
-   A simulação tece muito mais rápido que uma pessoa. Por isso o painel separa:
-   1) o que foi tecido na simulação (passadas ÷ passadas por cm);
-   2) quanto tempo esse mesmo pedaço levaria na vida real, com uma artesã e com um tear mecanizado;
-   3) a produção de uma jornada de trabalho em cada caso.
-   Os ritmos reais vêm de referências (ver parâmetros) e podem ser trocados pelo que o grupo medir na oficina. */
-const prod = {t:0, T0:T, ppc:2, man:30, autoDay:300, jh:8, upd:0};
+/* ---------- produção: comparação por tapete ----------
+   A unidade é o produto real da oficina: um tapete.
+   Artesã: medido na oficina (tapetes por jornada, com preparação e acabamento incluídos).
+   Máquina: capacidade anunciada pelo fabricante e capacidade real = anunciada × OEE.
+   A animação 3D é acelerada e só ilustra o ciclo; ela não entra na conta. */
+const prod = {t:0, T0:T, ppc:2, L:60, tpd:4, jh:8, tec:0, autoDay:300, oee:.65, upd:0, np:-1};
 const br = (v, d) => v.toFixed(d).replace('.', ',');
-const fmtLen = cm => { if (cm < 100) return br(cm, 1) + ' cm'; const m = cm/100; return br(m, m < 10 ? 2 : m < 100 ? 1 : 0) + ' m'; };
-const fmtClock = t => { const m = Math.floor(t/60), s = Math.floor(t%60); return String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0'); };
-function fmtDur(sec){
-  if (!isFinite(sec) || sec <= 0) return '–';
+const fmtLen = cm => { if (cm < 100) return br(cm, cm % 1 ? 1 : 0) + ' cm'; const m = cm/100; return br(m, m < 10 ? 1 : 0) + ' m'; };
+const fmtInt = n => Math.round(n).toLocaleString('pt-BR');
+function fmtDur(min){
+  if (!isFinite(min) || min <= 0) return '–';
+  const sec = min*60;
   if (sec < 60) return Math.max(1, Math.round(sec)) + ' s';
-  const min = sec/60; if (min < 60) return Math.round(min) + ' min';
+  if (min < 10){ const m = Math.floor(min), s = Math.round(sec - m*60); return s ? m + ' min ' + s + ' s' : m + ' min'; }
+  if (min < 60) return Math.round(min) + ' min';
   const h = Math.floor(min/60), m = Math.round(min - h*60); return h + ' h' + (m ? ' ' + m + ' min' : '');
 }
 function readProdParams(){
   const num = id => parseFloat(String($(id).value).replace(',', '.'));
-  const a = num('#p-ppc'), b = num('#p-man'), c = num('#p-auto'), d = num('#p-jh');
-  if (a > 0) prod.ppc = a; if (b > 0) prod.man = b; if (c > 0) prod.autoDay = c; if (d > 0) prod.jh = d;
-  renderProd();
+  const v = {ppc:num('#p-ppc'), L:num('#p-L'), tpd:num('#p-tpd'), jh:num('#p-jh'), autoDay:num('#p-auto'), oee:num('#p-oee')/100};
+  for (const k in v) if (v[k] > 0) prod[k] = Math.min(v[k], k === 'oee' ? 1 : Infinity);
+  const t = num('#p-tec'); prod.tec = t > 0 ? t : 0;
+  calcProd();
 }
-['#p-ppc','#p-man','#p-auto','#p-jh'].forEach(id => $(id).addEventListener('input', readProdParams));
-$('#p-reset').addEventListener('click', () => { prod.t = 0; prod.T0 = T; renderProd(); });
+['#p-ppc','#p-L','#p-tpd','#p-jh','#p-tec','#p-auto','#p-oee'].forEach(id => $(id).addEventListener('input', readProdParams));
+function calcProd(){
+  const P = prod, dayMin = P.jh*60;
+  const tMan = dayMin / P.tpd;                               // min por tapete, jornada completa
+  const nomDayCm = P.autoDay*100, realDayCm = nomDayCm*P.oee;
+  const tNom = P.L / (nomDayCm/dayMin), tReal = P.L / (realDayCm/dayMin);
+  const manDayCm = P.tpd*P.L;
+  $('#p-L1').textContent = fmtLen(P.L); $('#p-L2').textContent = fmtLen(P.L);
+  $('#p-tman').textContent = fmtDur(tMan); $('#p-sman').textContent = fmtDur(tMan);
+  $('#p-treal').textContent = fmtDur(tReal); $('#p-sreal').textContent = '≈ ' + fmtDur(tReal);
+  $('#p-tnom').textContent = fmtDur(tNom);
+  $('#p-oeev').textContent = Math.round(P.oee*100);
+  const pct = x => Math.max(1.2, Math.min(100, x/tMan*100)) + '%';
+  $('#p-bm').style.width = '100%'; $('#p-br').style.width = pct(tReal); $('#p-bn').style.width = pct(tNom);
+  const showTec = P.tec > 0;
+  $('#p-rowtec').hidden = $('#p-bartec').hidden = !showTec;
+  if (showTec){ $('#p-ttec').textContent = fmtDur(P.tec) + (P.tec < tMan ? ' (+ ' + fmtDur(tMan - P.tec) + ' de preparo e acabamento)' : ''); $('#p-bt').style.width = pct(P.tec); }
+  $('#p-jhv').textContent = br(P.jh, P.jh % 1 ? 1 : 0);
+  const tap = n => fmtInt(n) + (Math.round(n) === 1 ? ' tapete' : ' tapetes');
+  $('#p-dman').textContent = tap(manDayCm/P.L); $('#p-dmanm').textContent = fmtLen(manDayCm);
+  $('#p-dreal').textContent = tap(realDayCm/P.L); $('#p-drealm').textContent = fmtLen(realDayCm);
+  $('#p-dnom').textContent = tap(nomDayCm/P.L); $('#p-dnomm').textContent = fmtLen(nomDayCm);
+  $('#p-x').textContent = `Mesmo descontando as paradas, a máquina faz cerca de ${fmtInt(realDayCm/manDayCm)} vezes mais tapete por jornada. O tear de pedal compensa no tapete sob medida, nas cores escolhidas e no aproveitamento de retalho.`;
+}
+function renderProd(){}                                          // a conta é por tapete e não depende da animação; mantida para o controle por hardware
 const prodEl = $('#prod');
 function setProd(on){ prodEl.classList.toggle('off', !on); $('#prod-btn').setAttribute('aria-pressed', on); }
-function setProdMin(min){ prodEl.classList.toggle('min', min); const b = $('#prod-min'); b.textContent = min ? '+' : '–'; b.setAttribute('aria-label', min ? 'Expandir produção' : 'Minimizar produção'); }
-$('#prod-btn').addEventListener('click', () => { const on = prodEl.classList.contains('off'); setProd(on); if (on) setProdMin(false); });
+function setProdOpen(open){ prodEl.classList.toggle('open', open); const b = $('#p-more'); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Fechar detalhes' : 'Detalhes'; }
+$('#prod-btn').addEventListener('click', () => setProd(prodEl.classList.contains('off')));
 $('#prod-close').addEventListener('click', () => setProd(false));
-$('#prod-min').addEventListener('click', () => setProdMin(!prodEl.classList.contains('min')));
-$('#p-mini').addEventListener('click', () => setProdMin(false));
-function renderProd(){
-  const picks = Math.max(0, T - prod.T0), cm = picks / prod.ppc;
-  const autoCmH = prod.autoDay*100 / prod.jh;                 // cm por hora do mecanizado
-  const tMan = cm / prod.man * 3600, tAuto = cm / autoCmH * 3600;   // segundos
-  $('#p-len').textContent = fmtLen(cm); $('#p-mini').textContent = fmtLen(cm);
-  $('#p-time').textContent = fmtClock(prod.t);
-  const np = Math.floor(picks); $('#p-picks').textContent = np; $('#p-pl').textContent = np === 1 ? 'passada' : 'passadas';
-  $('#p-tman').textContent = cm > 0.05 ? fmtDur(tMan) : '–';
-  $('#p-tauto').textContent = cm > 0.05 ? fmtDur(tAuto) : '–';
-  $('#p-bm').style.width = cm > 0.05 ? '100%' : '0';
-  $('#p-ba').style.width = cm > 0.05 ? Math.max(1.5, tAuto/tMan*100) + '%' : '0';
-  const dMan = prod.man*prod.jh, dAuto = prod.autoDay*100;
-  $('#p-jhv').textContent = br(prod.jh, prod.jh % 1 ? 1 : 0);
-  $('#p-dman').textContent = fmtLen(dMan); $('#p-dauto').textContent = fmtLen(dAuto);
-  $('#p-x').textContent = `A máquina faz cerca de ${Math.round(dAuto/dMan)} vezes mais tapete no mesmo tempo.`;
-  prodEl.classList.toggle('paused', !playing);
-  $('#p-state').textContent = playing ? 'Tear ligado' : 'Tear pausado';
-}
-readProdParams();
+$('#p-more').addEventListener('click', () => setProdOpen(!prodEl.classList.contains('open')));
+readProdParams(); renderProd(); setProdOpen(false);
 if (window.innerWidth < 900) setProd(false);
+
+/* ---------- modo leve (ligado junto com a câmera) ----------
+   A detecção de mãos e o 3D disputam a mesma placa de vídeo. Com a câmera ligada:
+   resolução 1×, sem sombras e o 3D desenhado a ~30 quadros por segundo. */
+let lite = false;
+function setLite(on){
+  if (on === lite) return; lite = on;
+  renderer.setPixelRatio(on ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(view.clientWidth, view.clientHeight, false);
+  renderer.shadowMap.enabled = !on; sun.castShadow = !on;
+  scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+}
+Object.assign(window.loomAPI, { setLite, collapseProd(){ setProdOpen(false); } });
 window.addEventListener('keydown', e => {
+  if (document.body.classList.contains('hero-on')) return;
   if (e.target.closest && e.target.closest('input, textarea, select')) return;
   if (e.key === 'p' || e.key === 'P') $('#prod-btn').click();
 });
@@ -732,7 +1088,7 @@ function updCycle(){
   const f = T - Math.floor(T);
   const st = BOUNDS.findIndex(b => f >= b[0] && f < b[1]);
   if (st !== curStep){ stepLis.forEach((li,i) => { li.classList.toggle('on', i === st); if (i !== st) li.style.setProperty('--p', 0); }); curStep = st; }
-  if (st >= 0){ const b = BOUNDS[st]; stepLis[st].style.setProperty('--p', ((f-b[0])/(b[1]-b[0])).toFixed(3)); }
+  if (st >= 0 && stepLis[st]){ const b = BOUNDS[st]; stepLis[st].style.setProperty('--p', ((f-b[0])/(b[1]-b[0])).toFixed(3)); }
 }
 
 /* ---------- loop ---------- */
@@ -747,12 +1103,25 @@ if (IS_MOBILE_PAGE) ctl.r = 400; else if (view.clientWidth < 600) ctl.r = 520;
 const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 if (reduce){ playing = false; $('#play').textContent = 'Tecer'; }
 let last = performance.now();
+let lastFrame = 0;
 function loop(now){
   requestAnimationFrame(loop);
+  if (lite && now - lastFrame < 30) return;      // ~30 quadros por segundo com a câmera ligada
+  lastFrame = now;
   const dt = Math.min(.05, (now - last)/1000); last = now;
   const k = 1 - Math.exp(-dt*6);
   if (tween) stepTween(dt);
-  if (autoRot && !reduce && !tween && !selected && now - lastInput > 7000) ctl.theta += dt*0.13;
+  if (heroStepAnim){
+    heroStepAnim.t = Math.min(1, heroStepAnim.t + dt / heroStepAnim.dur);
+    const e = ease(heroStepAnim.t);
+    T = heroStepAnim.from + (heroStepAnim.to - heroStepAnim.from) * e;
+    if (heroStepAnim.t >= 1) heroStepAnim = null;
+  }
+  if (heroGlowActive){
+    rim.intensity = 1.15 + 0.35 * Math.sin(now * 0.008);
+    fill.intensity = 0.48 + 0.15 * Math.cos(now * 0.006);
+  }
+  if (autoRot && !heroMode && !reduce && !tween && !selected && now - lastInput > 7000) ctl.theta += dt*0.13;
   if (playing){ T += dt*speed/2.2; prod.t += dt; }
   if (now - prod.upd > 200){ prod.upd = now; renderProd(); }
   applyPose(pose(T)); updCycle();

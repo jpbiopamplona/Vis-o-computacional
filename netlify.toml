@@ -1,0 +1,7 @@
+[build]
+  publish = "tear-3d"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "camera=(self), serial=(self)"

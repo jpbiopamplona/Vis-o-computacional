@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Simulador Interativo: Caminho da Corrente nos Pedais - Projeto Tear</title>
+  <style>
+    :root {
+      --bg-main: #0b0f19;
+      --bg-card: #131b2e;
+      --bg-card-header: #1a253e;
+      --border-color: #263554;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-cyan: #38bdf8;
+      --accent-cyan-glow: rgba(56, 189, 248, 0.4);
+      --accent-green: #22c55e;
+      --accent-green-glow: rgba(34, 197, 94, 0.4);
+      --accent-amber: #f59e0b;
+      --accent-purple: #c084fc;
+      --accent-purple-glow: rgba(192, 132, 252, 0.4);
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.4);
+      --wood-light: #b47a46;
+      --wood-dark: #6e4726;
+      --wood-shadow: #3f2712;
+      --wire-esq: #38bdf8;
+      --wire-dir: #c084fc;
+      --wire-bat: #22c55e;
+      --wire-gnd: #475569;
+      --wire-vcc: #f43f5e;
+      --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-family);
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 40px;
+    }
+
+    /* HEADER */
+    header {
+      background: linear-gradient(180deg, #162035 0%, #0d1424 100%);
+      border-bottom: 1px solid var(--border-color);
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .header-title {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .header-title h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .header-title h1 span.badge-tag {
+      font-size: 0.72rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid var(--accent-cyan);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header-title p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      user-select: none;
+    }
+
+    .btn:hover {
+      background-color: var(--bg-card-header);
+      border-color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn.active {
+      background-color: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      box-shadow: 0 0 12px var(--accent-cyan-glow);
+    }
+
+    .btn-sound {
+      background: transparent;
+      border-color: var(--border-color);
+    }
+
+    /* CONTAINER PRINCIPAL */
+    main {
+      max-width: 1440px;
+      margin: 20px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 20px;
+    }
+
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* CARD DO CIRCUITO INTERATIVO */
+    .circuit-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+
+    .card-topbar {
+      background-color: var(--bg-card-header);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-title .dot-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background-color: var(--accent-green);
+      box-shadow: 0 0 8px var(--accent-green-glow);
+      animation: pulse-dot 2s infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+
+    .circuit-modes {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* CANVAS & SVG WRAPPER */
+    .circuit-viewport {
+      position: relative;
+      width: 100%;
+      height: 600px;
+      background: radial-gradient(circle at 50% 50%, #17223b 0%, #0d1322 100%);
+      overflow: hidden;
+      cursor: default;
+    }
+
+    @media (max-width: 768px) {
+      .circuit-viewport {
+        height: 500px;
+      }
+    }
+
+    svg.circuit-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    /* PAINEL INFERIOR DE PEDAIS FÍSICOS */
+    .physical-pedals-bar {
+      background-color: #0d1424;
+      border-top: 1px solid var(--border-color);
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 650px) {
+      .physical-pedals-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pedal-trigger-card {
+      background: #151e33;
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease-out;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pedal-trigger-card:hover {
+      border-color: #3b82f6;
+      background: #1a2642;
+      transform: translateY(-2px);
+    }
+
+    .pedal-trigger-card:active, .pedal-trigger-card.pressed {
+      transform: translateY(4px);
+      box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    .pedal-trigger-card.pedal-esq.pressed {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 16px var(--accent-cyan-glow), inset 0 4px 8px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(180deg, #122844 0%, #0b1a2e 100%);
+    }
+
+    .pedal-trigger-card.pedal-dir.pressed {
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 16px var(--accent-purple-glow), inset 0 4px 8px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(180deg, #2c1a44 0%, #1b0d2c 100%);
+    }
+
+    .pedal-trigger-card.batente.pressed {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 16px var(--accent-green-glow), inset 0 4px 8px rgba(0, 0, 0, 0.6);
+      background: linear-gradient(180deg, #133322 0%, #091f14 100%);
+    }
+
+    .pedal-wood-icon {
+      width: 70px;
+      height: 28px;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-dark) 100%);
+      border: 1px solid var(--wood-shadow);
+      border-radius: 4px;
+      margin-bottom: 8px;
+      position: relative;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+      transition: transform 0.15s ease;
+    }
+
+    .pedal-trigger-card.pressed .pedal-wood-icon {
+      transform: rotate(6deg) translateY(3px);
+      background: linear-gradient(180deg, #8f5a2e 0%, #523115 100%);
+    }
+
+    .pedal-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .pedal-sublabel {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      text-align: center;
+    }
+
+    .pedal-state-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-top: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-dim);
+    }
+
+    .pedal-trigger-card.pressed .pedal-state-badge {
+      background: var(--accent-cyan);
+      color: #0b0f19;
+    }
+
+    .pedal-trigger-card.pedal-dir.pressed .pedal-state-badge {
+      background: var(--accent-purple);
+      color: #0b0f19;
+    }
+
+    .pedal-trigger-card.batente.pressed .pedal-state-badge {
+      background: var(--accent-green);
+      color: #0b0f19;
+    }
+
+    /* SIDEBAR / PAINEL LATERAL */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .side-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .side-card-header {
+      background-color: var(--bg-card-header);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 14px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .side-card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* TELEMETRIA DOS PINOS */
+    .pin-status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--text-dim);
+      font-size: 0.82rem;
+    }
+
+    .pin-status-row.active-cyan {
+      border-left-color: var(--accent-cyan);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .pin-status-row.active-purple {
+      border-left-color: var(--accent-purple);
+      background: rgba(192, 132, 252, 0.08);
+    }
+
+    .pin-status-row.active-green {
+      border-left-color: var(--accent-green);
+      background: rgba(34, 197, 94, 0.08);
+    }
+
+    .pin-name {
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .pin-values {
+      text-align: right;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+    }
+
+    .val-volts {
+      font-weight: 700;
+    }
+
+    .val-volts.low {
+      color: var(--accent-green);
+    }
+
+    .val-volts.high {
+      color: var(--accent-amber);
+    }
+
+    .val-current {
+      color: var(--text-dim);
+      font-size: 0.72rem;
+    }
+
+    /* TELEMETRIA SERIAL JSON */
+    .terminal-box {
+      background: #090d16;
+      border: 1px solid #1a2234;
+      border-radius: 6px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.74rem;
+      color: #38bdf8;
+      height: 110px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .terminal-line {
+      line-height: 1.35;
+      word-break: break-all;
+    }
+
+    .terminal-line .t-time {
+      color: #64748b;
+      margin-right: 4px;
+    }
+
+    .terminal-line .t-action-press {
+      color: #4ade80;
+      font-weight: bold;
+    }
+
+    .terminal-line .t-action-release {
+      color: #f87171;
+    }
+
+    /* CAIXA DIDÁTICA DE CONCEITO */
+    .info-pill {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .info-pill strong {
+      color: var(--accent-cyan);
+    }
+
+    /* ELEMENTOS SVG CUSTOMIZADOS */
+    .svg-node-hover:hover {
+      cursor: pointer;
+      filter: brightness(1.2);
+    }
+
+    .wire-glow {
+      filter: drop-shadow(0 0 6px currentColor);
+    }
+
+    /* GUIA DE TECLAS DE ATALHO */
+    .shortcuts-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .key-badge {
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      color: #e2e8f0;
+      font-family: monospace;
+    }
+
+    /* TOAST DE FEEDBACK */
+    .status-banner {
+      background: #132238;
+      border-left: 4px solid var(--accent-cyan);
+      padding: 8px 12px;
+      border-radius: 0 6px 6px 0;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO -->
+  <header>
+    <div class="header-title">
+      <h1>
+        <span>Projeto Tear</span>
+        <span class="badge-tag">ESP32 &bull; Circuito Físico</span>
+      </h1>
+      <p>Simulador Dinâmico do Caminho da Corrente nos Pedais do Tear Artesanal</p>
+    </div>
+
+    <div class="header-controls">
+      <button class="btn" id="btn-flow-type" title="Alternar entre convenção clássica e movimento dos elétrons">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 16l-4-4m0 0l4-4m-4 4h18"/><path d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        <span id="flow-label">Sentido: Convencional (+ ➔ GND)</span>
+      </button>
+
+      <button class="btn" id="btn-tafeta-cycle" title="Inicia animação alternada dos pedais simulando tecelagem contínua">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        <span id="cycle-label">Ciclo Automático (Tafetá)</span>
+      </button>
+
+      <button class="btn btn-sound" id="btn-sound" title="Ligar/Desligar som do clique mecânico dos pedais">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <span id="sound-label">Som: Ativado</span>
+      </button>
+
+      <button class="btn" id="btn-reset" title="Soltar todos os pedais e restaurar repouso">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        <span>Resetar</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main>
+    <!-- COLUNA DA ESQUERDA: CIRCUITO INTERATIVO -->
+    <section class="circuit-card">
+      <div class="card-topbar">
+        <div class="card-title">
+          <span class="dot-indicator"></span>
+          <span>Diagrama Esquemático Ativo: Placa ESP32 &rarr; Chaves dos Pedais</span>
+        </div>
+        <div class="circuit-modes">
+          <span style="font-size: 0.76rem; color: var(--text-muted); margin-right: 6px;">Modo de Clique:</span>
+          <button class="btn active" id="btn-mode-toggle" style="padding: 4px 10px; font-size: 0.74rem;">Alternar (Travar)</button>
+          <button class="btn" id="btn-mode-hold" style="padding: 4px 10px; font-size: 0.74rem;">Manter Pressionado</button>
+        </div>
+      </div>
+
+      <!-- VIEWPORT SVG DO CIRCUITO -->
+      <div class="circuit-viewport" id="circuit-container">
+        <svg class="circuit-svg" id="circuit-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <!-- Gradiente do Chip ESP32 -->
+            <linearGradient id="chip-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1e293b"/>
+              <stop offset="50%" stop-color="#0f172a"/>
+              <stop offset="100%" stop-color="#020617"/>
+            </linearGradient>
+
+            <!-- Gradiente da Blindagem Metálica Wi-Fi do ESP32 -->
+            <linearGradient id="shield-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#94a3b8"/>
+              <stop offset="50%" stop-color="#64748b"/>
+              <stop offset="100%" stop-color="#475569"/>
+            </linearGradient>
+
+            <!-- Textura dos Pedais de Madeira -->
+            <linearGradient id="wood-grad-esq" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c68a4c"/>
+              <stop offset="60%" stop-color="#8d5628"/>
+              <stop offset="100%" stop-color="#553011"/>
+            </linearGradient>
+
+            <linearGradient id="wood-grad-dir" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ba7e42"/>
+              <stop offset="60%" stop-color="#814d23"/>
+              <stop offset="100%" stop-color="#4a290e"/>
+            </linearGradient>
+
+            <!-- Filtro de Brilho Neon para Condutores Ativos -->
+            <filter id="glow-cyan" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+            
+            <filter id="glow-purple" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+
+            <filter id="glow-green" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+            </filter>
+
+            <!-- Marcador de Seta para Sentido da Corrente -->
+            <marker id="arrow-cyan" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#c084fc"/>
+            </marker>
+            <marker id="arrow-green" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#22c55e"/>
+            </marker>
+
+            <!-- Marcador Inverso para Elétrons -->
+            <marker id="arrow-cyan-rev" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 8 1.5 L 0 5 L 8 8.5 z" fill="#38bdf8"/>
+            </marker>
+            <marker id="arrow-purple-rev" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 8 1.5 L 0 5 L 8 8.5 z" fill="#c084fc"/>
+            </marker>
+            <marker id="arrow-green-rev" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 8 1.5 L 0 5 L 8 8.5 z" fill="#22c55e"/>
+            </marker>
+          </defs>
+
+          <!-- GRADE SUTIL DE FUNDO TIPO BANCADA -->
+          <g opacity="0.07">
+            <line x1="0" y1="100" x2="1000" y2="100" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="0" y1="200" x2="1000" y2="200" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="0" y1="300" x2="1000" y2="300" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="0" y1="400" x2="1000" y2="400" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="0" y1="500" x2="1000" y2="500" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="200" y1="0" x2="200" y2="600" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="400" y1="0" x2="400" y2="600" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="600" y1="0" x2="600" y2="600" stroke="#fff" stroke-dasharray="4,4"/>
+            <line x1="800" y1="0" x2="800" y2="600" stroke="#fff" stroke-dasharray="4,4"/>
+          </g>
+
+          <!-- ============================================== -->
+          <!-- 1. PLACA ESP-WROOM-32 (LADO ESQUERDO) -->
+          <!-- ============================================== -->
+          <g id="esp32-board" transform="translate(40, 60)">
+            <!-- PCB Base -->
+            <rect x="0" y="0" width="220" height="460" rx="14" fill="#0b172a" stroke="#1e3a8a" stroke-width="2"/>
+            <text x="110" y="28" fill="#38bdf8" font-size="13" font-weight="bold" text-anchor="middle" letter-spacing="1">ESP-WROOM-32</text>
+            <text x="110" y="44" fill="#64748b" font-size="9" text-anchor="middle">MODO INPUT_PULLUP (Ativo em LOW)</text>
+
+            <!-- Módulo Metálico RF -->
+            <rect x="30" y="55" width="160" height="90" rx="6" fill="url(#shield-grad)" stroke="#334155"/>
+            <rect x="50" y="75" width="120" height="50" rx="3" fill="#1e293b" opacity="0.6"/>
+            <text x="110" y="104" fill="#cbd5e1" font-size="10" font-weight="bold" text-anchor="middle">ESP-32 SOC</text>
+
+            <!-- PULL-UP INTERNO EM DESTAQUE (ÁREA DIDÁTICA DO CHIP) -->
+            <g id="internal-pullups" transform="translate(15, 160)">
+              <rect x="0" y="0" width="190" height="150" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="4,3"/>
+              <text x="95" y="18" fill="#f43f5e" font-size="10" font-weight="bold" text-anchor="middle">BARRAMENTO VCC INTERNO (3.3V)</text>
+              
+              <!-- Linha de 3.3V com pullups -->
+              <line x1="20" y1="30" x2="170" y2="30" stroke="#f43f5e" stroke-width="3"/>
+
+              <!-- Resistor Pull-up 18 -->
+              <g transform="translate(45, 30)">
+                <line x1="0" y1="0" x2="0" y2="15" stroke="#f43f5e" stroke-width="2"/>
+                <!-- Símbolo resistor zigue-zague -->
+                <path d="M 0 15 L 6 19 L -6 27 L 6 35 L -6 43 L 0 47 L 0 65" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+                <text x="10" y="38" fill="#94a3b8" font-size="8">45kΩ</text>
+                <text x="-4" y="80" fill="#38bdf8" font-size="9" font-weight="bold">P18</text>
+              </g>
+
+              <!-- Resistor Pull-up 19 -->
+              <g transform="translate(95, 30)">
+                <line x1="0" y1="0" x2="0" y2="15" stroke="#f43f5e" stroke-width="2"/>
+                <path d="M 0 15 L 6 19 L -6 27 L 6 35 L -6 43 L 0 47 L 0 65" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+                <text x="10" y="38" fill="#94a3b8" font-size="8">45kΩ</text>
+                <text x="-4" y="80" fill="#c084fc" font-size="9" font-weight="bold">P19</text>
+              </g>
+
+              <!-- Resistor Pull-up 21 -->
+              <g transform="translate(145, 30)">
+                <line x1="0" y1="0" x2="0" y2="15" stroke="#f43f5e" stroke-width="2"/>
+                <path d="M 0 15 L 6 19 L -6 27 L 6 35 L -6 43 L 0 47 L 0 65" fill="none" stroke="#f59e0b" stroke-width="2.2"/>
+                <text x="10" y="38" fill="#94a3b8" font-size="8">45kΩ</text>
+                <text x="-4" y="80" fill="#22c55e" font-size="9" font-weight="bold">P21</text>
+              </g>
+              
+              <text x="95" y="138" fill="#64748b" font-size="8.5" text-anchor="middle">Entradas Digitais (Active LOW)</text>
+            </g>
+
+            <!-- PINOS FÍSICOS DO ESP32 NA LATERAL DIREITA -->
+            <!-- Pino 3V3 -->
+            <g transform="translate(200, 160)">
+              <rect x="0" y="0" width="28" height="16" rx="2" fill="#d97706" stroke="#f59e0b"/>
+              <text x="-26" y="12" fill="#f43f5e" font-size="10" font-weight="bold">3V3</text>
+              <circle cx="20" cy="8" r="4" fill="#f43f5e"/>
+            </g>
+
+            <!-- Pino GPIO 18 (Pedal Esquerdo) -->
+            <g id="pin-g18-group" transform="translate(200, 255)">
+              <rect x="0" y="0" width="28" height="16" rx="2" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+              <text x="-28" y="12" fill="#38bdf8" font-size="10" font-weight="bold">G18</text>
+              <circle id="pin-pad-18" cx="20" cy="8" r="4" fill="#38bdf8"/>
+            </g>
+
+            <!-- Pino GPIO 19 (Pedal Direito) -->
+            <g id="pin-g19-group" transform="translate(200, 315)">
+              <rect x="0" y="0" width="28" height="16" rx="2" fill="#1e293b" stroke="#c084fc" stroke-width="1.5"/>
+              <text x="-28" y="12" fill="#c084fc" font-size="10" font-weight="bold">G19</text>
+              <circle id="pin-pad-19" cx="20" cy="8" r="4" fill="#c084fc"/>
+            </g>
+
+            <!-- Pino GPIO 21 (Batente) -->
+            <g id="pin-g21-group" transform="translate(200, 375)">
+              <rect x="0" y="0" width="28" height="16" rx="2" fill="#1e293b" stroke="#22c55e" stroke-width="1.5"/>
+              <text x="-28" y="12" fill="#22c55e" font-size="10" font-weight="bold">G21</text>
+              <circle id="pin-pad-21" cx="20" cy="8" r="4" fill="#22c55e"/>
+            </g>
+
+            <!-- Pino GND (Barramento Terra) -->
+            <g id="pin-gnd-group" transform="translate(200, 435)">
+              <rect x="0" y="0" width="28" height="16" rx="2" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="-28" y="12" fill="#cbd5e1" font-size="10" font-weight="bold">GND</text>
+              <circle id="pin-pad-gnd" cx="20" cy="8" r="4" fill="#94a3b8"/>
+            </g>
+          </g>
+
+          <!-- ============================================== -->
+          <!-- 2. CONDUTORES ELÉTRICOS (FIOS) -->
+          <!-- ============================================== -->
+
+          <!-- CONDUTOR ESTÁTICO DE BASE (APARÊNCIA DE CABOS FÍSICOS) -->
+          <g id="wires-base" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <!-- Fio GND Geral saindo do ESP32 para o barramento comum dos sensores -->
+            <!-- Início: ESP (260, 495+8=503) -->
+            <path id="path-wire-gnd-trunk" d="M 260 503 L 340 503 L 340 540 L 760 540" stroke="#334155" stroke-width="5"/>
+            <!-- Derivações GND para cada sensor -->
+            <path id="path-wire-gnd-sub-esq" d="M 570 540 L 570 300 L 610 300" stroke="#334155" stroke-width="4"/>
+            <path id="path-wire-gnd-sub-dir" d="M 690 540 L 690 410 L 730 410" stroke="#334155" stroke-width="4"/>
+            <path id="path-wire-gnd-sub-bat" d="M 760 540 L 760 170 L 800 170" stroke="#334155" stroke-width="4"/>
+
+            <!-- Fio GPIO 18 (Pedal Esquerdo) -->
+            <!-- Início: ESP (260, 315+8=323) -> Sensor Esq (610, 260) -->
+            <path id="path-wire-18" d="M 260 323 L 390 323 L 390 260 L 610 260" stroke="#1e3a5f" stroke-width="4"/>
+
+            <!-- Fio GPIO 19 (Pedal Direito) -->
+            <!-- Início: ESP (260, 375+8=383) -> Sensor Dir (730, 370) -->
+            <path id="path-wire-19" d="M 260 383 L 440 383 L 440 370 L 730 370" stroke="#3b1d5c" stroke-width="4"/>
+
+            <!-- Fio GPIO 21 (Batente) -->
+            <!-- Início: ESP (260, 435+8=443) -> Sensor Batente (800, 130) -->
+            <path id="path-wire-21" d="M 260 443 L 370 443 L 370 130 L 800 130" stroke="#143e26" stroke-width="4"/>
+          </g>
+
+          <!-- CONDUTORES ILUMINADOS / ATIVOS COM ANIMAÇÃO DE PULSO -->
+          <g id="wires-active" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0">
+            <!-- Circuito 18 Ativo (Fechado) -->
+            <path id="active-wire-18-forward" class="wire-glow" 
+                  d="M 260 323 L 390 323 L 390 260 L 610 260 L 650 280 L 610 300 L 570 300 L 570 540 L 340 540 L 340 503 L 260 503" 
+                  stroke="#38bdf8" stroke-width="4" stroke-dasharray="10, 10"/>
+
+            <!-- Circuito 19 Ativo (Fechado) -->
+            <path id="active-wire-19-forward" class="wire-glow" 
+                  d="M 260 383 L 440 383 L 440 370 L 730 370 L 770 390 L 730 410 L 690 410 L 690 540 L 340 540 L 340 503 L 260 503" 
+                  stroke="#c084fc" stroke-width="4" stroke-dasharray="10, 10"/>
+
+            <!-- Circuito 21 Ativo (Fechado) -->
+            <path id="active-wire-21-forward" class="wire-glow" 
+                  d="M 260 443 L 370 443 L 370 130 L 800 130 L 840 150 L 800 170 L 760 170 L 760 540 L 340 540 L 340 503 L 260 503" 
+                  stroke="#22c55e" stroke-width="4" stroke-dasharray="10, 10"/>
+          </g>
+
+          <!-- CAMADA DE PARTÍCULAS / FLUXO DE CORRENTE -->
+          <g id="particles-container"></g>
+
+          <!-- ============================================== -->
+          <!-- 3. SENSORES FÍSICOS E PEDAIS MECÂNICOS -->
+          <!-- ============================================== -->
+
+          <!-- 3.1 SENSOR DO BATENTE COM PENTE (SUPERIOR) -->
+          <g id="sensor-group-batente" class="svg-node-hover" transform="translate(800, 100)">
+            <!-- Caixa do Sensor Fim de Curso -->
+            <rect x="0" y="10" width="75" height="70" rx="6" fill="#131b2e" stroke="#22c55e" stroke-width="1.5"/>
+            <text x="37" y="28" fill="#22c55e" font-size="8.5" font-weight="bold" text-anchor="middle">FIM DE CURSO</text>
+            <text x="37" y="40" fill="#94a3b8" font-size="8" text-anchor="middle">Batente (G21)</text>
+
+            <!-- Terminais elétricos -->
+            <circle cx="0" cy="30" r="4" fill="#22c55e"/>
+            <circle cx="0" cy="70" r="4" fill="#94a3b8"/>
+
+            <!-- Lâmina / Alavanca Mecânica do Interruptor -->
+            <line id="lever-batente" x1="15" y1="35" x2="65" y2="48" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="15" cy="35" r="3" fill="#cbd5e1"/>
+            <circle cx="65" cy="65" r="3" fill="#cbd5e1"/>
+
+            <!-- Braço Móvel do Batente de Madeira -->
+            <g id="mech-batente-wood" transform="translate(85, -15)">
+              <rect x="0" y="0" width="18" height="110" rx="3" fill="#8d5628" stroke="#4a290e"/>
+              <text x="9" y="55" fill="#fde68a" font-size="9" font-weight="bold" text-anchor="middle" transform="rotate(90, 9, 55)">BATENTE</text>
+              <circle cx="9" cy="95" r="4" fill="#334155"/>
+            </g>
+
+            <rect x="0" y="10" width="120" height="90" fill="transparent" style="cursor: pointer;"/>
+          </g>
+
+          <!-- 3.2 SENSOR E PEDAL ESQUERDO (QUADRO 1) -->
+          <g id="sensor-group-esq" class="svg-node-hover" transform="translate(610, 220)">
+            <!-- Caixa do Sensor Magnético / Fim de Curso -->
+            <rect x="0" y="10" width="75" height="85" rx="6" fill="#131b2e" stroke="#38bdf8" stroke-width="1.5"/>
+            <text x="37" y="28" fill="#38bdf8" font-size="8.5" font-weight="bold" text-anchor="middle">FIM DE CURSO</text>
+            <text x="37" y="40" fill="#94a3b8" font-size="8" text-anchor="middle">Pedal Esq (G18)</text>
+
+            <!-- Terminais -->
+            <circle cx="0" cy="40" r="4" fill="#38bdf8"/>
+            <circle cx="0" cy="80" r="4" fill="#94a3b8"/>
+
+            <!-- Contato Elétrico Aberto/Fechado -->
+            <circle cx="18" cy="48" r="3.5" fill="#e2e8f0"/>
+            <circle cx="58" cy="74" r="3.5" fill="#e2e8f0"/>
+            <!-- Lâmina oscilante -->
+            <line id="lever-esq" x1="18" y1="48" x2="56" y2="58" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/>
+
+            <!-- PEDAL DE MADEIRA EM PERSPECTIVA -->
+            <g id="pedal-wood-esq" transform="translate(85, 0)">
+              <!-- Apoio / Eixo articulado na frente -->
+              <circle cx="150" cy="70" r="8" fill="#334155" stroke="#64748b"/>
+              <text x="150" y="92" fill="#64748b" font-size="8" text-anchor="middle">Eixo Frontal</text>
+              
+              <!-- Tábua do Pedal (gira no pivô 150, 70) -->
+              <g id="wood-board-esq" style="transform-origin: 150px 70px; transition: transform 0.18s ease-out;">
+                <!-- Tábua -->
+                <polygon points="10,25 150,65 150,75 10,40" fill="url(#wood-grad-esq)" stroke="#3f2712" stroke-width="1.5"/>
+                <!-- Pino atuador que toca na alavanca -->
+                <rect x="25" y="32" width="6" height="24" fill="#94a3b8" rx="2"/>
+                <text x="75" y="48" fill="#f8fafc" font-size="10" font-weight="bold" text-anchor="middle">PEDAL ESQUERDO</text>
+                <text x="75" y="60" fill="#fde68a" font-size="8" text-anchor="middle">(Quadro 1 / Cala A)</text>
+              </g>
+
+              <!-- Mola de retorno mecânica -->
+              <path d="M 50 85 Q 56 75 50 65 Q 44 55 50 45" fill="none" stroke="#64748b" stroke-width="2"/>
+            </g>
+
+            <!-- Área de clique ampla e acessível -->
+            <rect x="0" y="0" width="280" height="110" fill="transparent" style="cursor: pointer;"/>
+          </g>
+
+          <!-- 3.3 SENSOR E PEDAL DIREITO (QUADRO 2) -->
+          <g id="sensor-group-dir" class="svg-node-hover" transform="translate(730, 330)">
+            <!-- Caixa do Sensor -->
+            <rect x="0" y="10" width="75" height="85" rx="6" fill="#131b2e" stroke="#c084fc" stroke-width="1.5"/>
+            <text x="37" y="28" fill="#c084fc" font-size="8.5" font-weight="bold" text-anchor="middle">FIM DE CURSO</text>
+            <text x="37" y="40" fill="#94a3b8" font-size="8" text-anchor="middle">Pedal Dir (G19)</text>
+
+            <!-- Terminais -->
+            <circle cx="0" cy="40" r="4" fill="#c084fc"/>
+            <circle cx="0" cy="80" r="4" fill="#94a3b8"/>
+
+            <!-- Contatos -->
+            <circle cx="18" cy="48" r="3.5" fill="#e2e8f0"/>
+            <circle cx="58" cy="74" r="3.5" fill="#e2e8f0"/>
+            <!-- Lâmina oscilante -->
+            <line id="lever-dir" x1="18" y1="48" x2="56" y2="58" stroke="#f1f5f9" stroke-width="3.5" stroke-linecap="round"/>
+
+            <!-- PEDAL DE MADEIRA DIREITO -->
+            <g id="pedal-wood-dir" transform="translate(85, 0)">
+              <circle cx="150" cy="70" r="8" fill="#334155" stroke="#64748b"/>
+              <text x="150" y="92" fill="#64748b" font-size="8" text-anchor="middle">Eixo Frontal</text>
+
+              <!-- Tábua giratória -->
+              <g id="wood-board-dir" style="transform-origin: 150px 70px; transition: transform 0.18s ease-out;">
+                <polygon points="10,25 150,65 150,75 10,40" fill="url(#wood-grad-dir)" stroke="#3f2712" stroke-width="1.5"/>
+                <rect x="25" y="32" width="6" height="24" fill="#94a3b8" rx="2"/>
+                <text x="75" y="48" fill="#f8fafc" font-size="10" font-weight="bold" text-anchor="middle">PEDAL DIREITO</text>
+                <text x="75" y="60" fill="#e9d5ff" font-size="8" text-anchor="middle">(Quadro 2 / Cala B)</text>
+              </g>
+
+              <path d="M 50 85 Q 56 75 50 65 Q 44 55 50 45" fill="none" stroke="#64748b" stroke-width="2"/>
+            </g>
+
+            <rect x="0" y="0" width="280" height="110" fill="transparent" style="cursor: pointer;"/>
+          </g>
+
+          <!-- ETIQUETAS DIDÁTICAS DE STATUS DO CIRCUITO NA TELA -->
+          <!-- Status P18 -->
+          <g id="status-tag-18" transform="translate(430, 240)">
+            <rect x="0" y="0" width="130" height="24" rx="4" fill="#0d1729" stroke="#38bdf8" stroke-width="1"/>
+            <text id="tag-text-18" x="65" y="16" fill="#38bdf8" font-size="10" font-weight="bold" text-anchor="middle">3.3V (Aberto / 0 mA)</text>
+          </g>
+
+          <!-- Status P19 -->
+          <g id="status-tag-19" transform="translate(480, 350)">
+            <rect x="0" y="0" width="130" height="24" rx="4" fill="#0d1729" stroke="#c084fc" stroke-width="1"/>
+            <text id="tag-text-19" x="65" y="16" fill="#c084fc" font-size="10" font-weight="bold" text-anchor="middle">3.3V (Aberto / 0 mA)</text>
+          </g>
+
+          <!-- Legenda do Barramento Terra Comum -->
+          <g transform="translate(440, 560)">
+            <rect x="0" y="0" width="200" height="22" rx="4" fill="#0b1322" stroke="#475569" stroke-width="1"/>
+            <text x="100" y="15" fill="#94a3b8" font-size="9" font-weight="bold" text-anchor="middle">RETORNO COMUM (GND / 0V)</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- BARRA DE CONTROLE INFERIOR COM PEDAIS TÁTEIS -->
+      <div class="physical-pedals-bar">
+        <!-- Pedal Esquerdo -->
+        <div class="pedal-trigger-card pedal-esq" id="card-pedal-esq" role="button" tabindex="0" aria-label="Pedal Esquerdo (Pino 18)">
+          <div class="pedal-wood-icon"></div>
+          <div class="pedal-label">Pedal Esquerdo (G18)</div>
+          <div class="pedal-sublabel">Abaixa Quadro 1 &bull; Abre Cala A</div>
+          <div class="pedal-state-badge" id="badge-pedal-esq">Aberto (HIGH)</div>
+        </div>
+
+        <!-- Batente com Pente -->
+        <div class="pedal-trigger-card batente" id="card-batente" role="button" tabindex="0" aria-label="Batente com Pente (Pino 21)">
+          <div class="pedal-wood-icon" style="border-radius: 2px; width: 45px; height: 32px;"></div>
+          <div class="pedal-label">Batente c/ Pente (G21)</div>
+          <div class="pedal-sublabel">Compacta Trama &bull; Registra Batida</div>
+          <div class="pedal-state-badge" id="badge-batente">Aberto (HIGH)</div>
+        </div>
+
+        <!-- Pedal Direito -->
+        <div class="pedal-trigger-card pedal-dir" id="card-pedal-dir" role="button" tabindex="0" aria-label="Pedal Direito (Pino 19)">
+          <div class="pedal-wood-icon"></div>
+          <div class="pedal-label">Pedal Direito (G19)</div>
+          <div class="pedal-sublabel">Abaixa Quadro 2 &bull; Troca Cala B</div>
+          <div class="pedal-state-badge" id="badge-pedal-dir">Aberto (HIGH)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COLUNA DA DIREITA: TELEMETRIA, ANÁLISE E TEORIA -->
+    <aside class="sidebar">
+      <!-- PAINEL 1: ESTADO DOS PINOS DO ESP32 -->
+      <div class="side-card">
+        <div class="side-card-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          <span>Leituras do ESP32 (digitalRead)</span>
+        </div>
+        <div class="side-card-body">
+          <!-- Linha GPIO 18 -->
+          <div class="pin-status-row" id="row-status-18">
+            <div>
+              <div class="pin-name" style="color: var(--accent-cyan);">GPIO 18 &bull; Pedal Esq</div>
+              <div style="font-size: 0.72rem; color: var(--text-dim);" id="desc-action-18">Repouso: Circuito Aberto</div>
+            </div>
+            <div class="pin-values">
+              <div class="val-volts high" id="volt-18">3.30 V [HIGH]</div>
+              <div class="val-current" id="curr-18">Corrente: 0.00 µA</div>
+            </div>
+          </div>
+
+          <!-- Linha GPIO 19 -->
+          <div class="pin-status-row" id="row-status-19">
+            <div>
+              <div class="pin-name" style="color: var(--accent-purple);">GPIO 19 &bull; Pedal Dir</div>
+              <div style="font-size: 0.72rem; color: var(--text-dim);" id="desc-action-19">Repouso: Circuito Aberto</div>
+            </div>
+            <div class="pin-values">
+              <div class="val-volts high" id="volt-19">3.30 V [HIGH]</div>
+              <div class="val-current" id="curr-19">Corrente: 0.00 µA</div>
+            </div>
+          </div>
+
+          <!-- Linha GPIO 21 -->
+          <div class="pin-status-row" id="row-status-21">
+            <div>
+              <div class="pin-name" style="color: var(--accent-green);">GPIO 21 &bull; Batente</div>
+              <div style="font-size: 0.72rem; color: var(--text-dim);" id="desc-action-21">Repouso: Circuito Aberto</div>
+            </div>
+            <div class="pin-values">
+              <div class="val-volts high" id="volt-21">3.30 V [HIGH]</div>
+              <div class="val-current" id="curr-21">Corrente: 0.00 µA</div>
+            </div>
+          </div>
+
+          <!-- Status Banner Informativo -->
+          <div class="status-banner" id="status-banner-text">
+            <span>Pise ou clique em qualquer pedal para fechar o circuito elétrico.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL 2: LOG SERIAL JSON (EXATAMENTE COMO NO FIRMWARE) -->
+      <div class="side-card">
+        <div class="side-card-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Monitor Serial (115200 baud)</span>
+        </div>
+        <div class="side-card-body">
+          <div class="terminal-box" id="serial-terminal">
+            <div class="terminal-line"><span class="t-time">[00:00:00]</span> {"event":"system_ready","board":"ESP-WROOM-32"}</div>
+          </div>
+          <div class="shortcuts-bar">
+            <span>Atalhos:</span>
+            <span class="key-badge">1 / A</span> Esq
+            <span class="key-badge">2 / D</span> Dir
+            <span class="key-badge">Espaço</span> Batente
+            <span class="key-badge">T</span> Tafetá
+          </div>
+        </div>
+      </div>
+
+      <!-- PAINEL 3: ENTENDENDO O CIRCUITO (DIDÁTICA E FÍSICA) -->
+      <div class="side-card">
+        <div class="side-card-header">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span>Como a Corrente Funciona Aqui?</span>
+        </div>
+        <div class="side-card-body">
+          <div class="info-pill">
+            <strong>1. Resistor Pull-up Interno:</strong><br>
+            Dentro do ESP32 existe um resistor de aprox. <strong>45 kΩ</strong> ligado aos 3.3V. Quando o pedal está solto, esse resistor mantém o pino em nível alto (3.3V), evitando leituras oscilantes (*ruído flutuante*).
+          </div>
+          <div class="info-pill">
+            <strong>2. Fechamento para o Terra (GND):</strong><br>
+            Ao pisar na tábua do pedal, a chave mecânica fecha o contato. A corrente flui de 3.3V, passa pelo resistor e <em>escoa diretamente para o GND</em> (0V). A tensão no pino cai a 0V instantaneamente.
+          </div>
+          <div class="info-pill">
+            <strong>3. Corrente calculada (Lei de Ohm):</strong><br>
+            \(I = \frac{V}{R} = \frac{3.3\,\text{V}}{45.000\,\Omega} \approx 0{,}073\,\text{mA}\) (\(73\,\mu\text{A}\)). É um consumo ínfimo e seguro para o microcontrolador!
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    /**
+     * SIMULADOR INTERATIVO DO CIRCUITO DOS PEDAIS
+     * Projeto Tear - Senai Roberto Simonsen
+     */
+
+    // ESTADO GLOBAL DO CIRCUITO
+    const state = {
+      pedalEsq: false,
+      pedalDir: false,
+      batente: false,
+      flowType: 'conventional', // 'conventional' (+ -> GND) ou 'electrons' (GND -> +)
+      clickMode: 'toggle',     // 'toggle' (clique liga/desliga) ou 'hold' (manter pressionado)
+      soundEnabled: true,
+      tafetaRunning: false,
+      tafetaStep: 0,
+      tafetaTimer: null
+    };
+
+    // Áudio Sintético via Web Audio API (Dispensa arquivos de áudio externos)
+    let audioCtx = null;
+    function playClickSound(freq = 420, type = 'sine') {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(120, audioCtx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.08);
+      } catch (e) {
+        // Áudio silenciado se o navegador bloquear
+      }
+    }
+
+    // ELEMENTOS DA DOM
+    const cardPedalEsq = document.getElementById('card-pedal-esq');
+    const cardPedalDir = document.getElementById('card-pedal-dir');
+    const cardBatente   = document.getElementById('card-batente');
+
+    const badgePedalEsq = document.getElementById('badge-pedal-esq');
+    const badgePedalDir = document.getElementById('badge-pedal-dir');
+    const badgeBatente   = document.getElementById('badge-batente');
+
+    const btnFlowType   = document.getElementById('btn-flow-type');
+    const flowLabel     = document.getElementById('flow-label');
+    const btnTafeta     = document.getElementById('btn-tafeta-cycle');
+    const cycleLabel    = document.getElementById('cycle-label');
+    const btnSound      = document.getElementById('btn-sound');
+    const soundLabel    = document.getElementById('sound-label');
+    const btnReset      = document.getElementById('btn-reset');
+    const btnModeToggle = document.getElementById('btn-mode-toggle');
+    const btnModeHold   = document.getElementById('btn-mode-hold');
+
+    const serialTerminal = document.getElementById('serial-terminal');
+    const statusBannerText = document.getElementById('status-banner-text');
+
+    // ELEMENTOS SVG
+    const woodBoardEsq = document.getElementById('wood-board-esq');
+    const woodBoardDir = document.getElementById('wood-board-dir');
+    const leverEsq      = document.getElementById('lever-esq');
+    const leverDir      = document.getElementById('lever-dir');
+    const leverBatente  = document.getElementById('lever-batente');
+    const mechBatente   = document.getElementById('mech-batente-wood');
+
+    const wireActive18 = document.getElementById('active-wire-18-forward');
+    const wireActive19 = document.getElementById('active-wire-19-forward');
+    const wireActive21 = document.getElementById('active-wire-21-forward');
+    const particlesContainer = document.getElementById('particles-container');
+
+    // TELEMETRIA
+    const rowStatus18 = document.getElementById('row-status-18');
+    const rowStatus19 = document.getElementById('row-status-19');
+    const rowStatus21 = document.getElementById('row-status-21');
+    const volt18 = document.getElementById('volt-18');
+    const volt19 = document.getElementById('volt-19');
+    const volt21 = document.getElementById('volt-21');
+    const curr18 = document.getElementById('curr-18');
+    const curr19 = document.getElementById('curr-19');
+    const curr21 = document.getElementById('curr-21');
+    const desc18 = document.getElementById('desc-action-18');
+    const desc19 = document.getElementById('desc-action-19');
+    const desc21 = document.getElementById('desc-action-21');
+    const tag18 = document.getElementById('tag-text-18');
+    const tag19 = document.getElementById('tag-text-19');
+
+    // GERENCIAMENTO DO MONITOR SERIAL
+    function logSerial(sensor, action) {
+      const now = new Date();
+      const timeStr = `[${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}]`;
+      const actionClass = action === 'press' ? 't-action-press' : 't-action-release';
+      const line = document.createElement('div');
+      line.className = 'terminal-line';
+      line.innerHTML = `<span class="t-time">${timeStr}</span> {"sensor":"${sensor}","action":"<span class="${actionClass}">${action}</span>"}`;
+      serialTerminal.appendChild(line);
+      serialTerminal.scrollTop = serialTerminal.scrollHeight;
+    }
+
+    // ALTERAR ESTADO DO SENSOR
+    function setSensorState(sensorId, isPressed) {
+      let stateChanged = false;
+
+      if (sensorId === 'pedal_esq' && state.pedalEsq !== isPressed) {
+        state.pedalEsq = isPressed;
+        stateChanged = true;
+        logSerial('pedal_esq', isPressed ? 'press' : 'release');
+      } else if (sensorId === 'pedal_dir' && state.pedalDir !== isPressed) {
+        state.pedalDir = isPressed;
+        stateChanged = true;
+        logSerial('pedal_dir', isPressed ? 'press' : 'release');
+      } else if (sensorId === 'batente' && state.batente !== isPressed) {
+        state.batente = isPressed;
+        stateChanged = true;
+        logSerial('batente', isPressed ? 'press' : 'release');
+      }
+
+      if (stateChanged) {
+        playClickSound(isPressed ? 520 : 310);
+        updateInterface();
+      }
+    }
+
+    // ATUALIZAÇÃO VISUAL COMPLETA
+    function updateInterface() {
+      // 1. Pedal Esquerdo (GPIO 18)
+      if (state.pedalEsq) {
+        cardPedalEsq.classList.add('pressed');
+        badgePedalEsq.textContent = 'Fechado (LOW)';
+        woodBoardEsq.style.transform = 'rotate(-10deg) translateY(6px)';
+        leverEsq.setAttribute('y2', '74'); // Contato encostado
+        rowStatus18.className = 'pin-status-row active-cyan';
+        volt18.textContent = '0.00 V [LOW]';
+        volt18.className = 'val-volts low';
+        curr18.textContent = 'Corrente: ~73.3 µA (GND)';
+        desc18.textContent = 'FECHADO: Quadro 1 abaixado / Cala aberta';
+        tag18.textContent = '0.0V (Fechado / 73 µA)';
+        tag18.setAttribute('fill', '#22c55e');
+      } else {
+        cardPedalEsq.classList.remove('pressed');
+        badgePedalEsq.textContent = 'Aberto (HIGH)';
+        woodBoardEsq.style.transform = 'rotate(0deg) translateY(0px)';
+        leverEsq.setAttribute('y2', '58'); // Aberto
+        rowStatus18.className = 'pin-status-row';
+        volt18.textContent = '3.30 V [HIGH]';
+        volt18.className = 'val-volts high';
+        curr18.textContent = 'Corrente: 0.00 µA';
+        desc18.textContent = 'Repouso: Circuito Aberto';
+        tag18.textContent = '3.3V (Aberto / 0 mA)';
+        tag18.setAttribute('fill', '#38bdf8');
+      }
+
+      // 2. Pedal Direito (GPIO 19)
+      if (state.pedalDir) {
+        cardPedalDir.classList.add('pressed');
+        badgePedalDir.textContent = 'Fechado (LOW)';
+        woodBoardDir.style.transform = 'rotate(-10deg) translateY(6px)';
+        leverDir.setAttribute('y2', '74');
+        rowStatus19.className = 'pin-status-row active-purple';
+        volt19.textContent = '0.00 V [LOW]';
+        volt19.className = 'val-volts low';
+        curr19.textContent = 'Corrente: ~73.3 µA (GND)';
+        desc19.textContent = 'FECHADO: Quadro 2 abaixado / Cala trocada';
+        tag19.textContent = '0.0V (Fechado / 73 µA)';
+        tag19.setAttribute('fill', '#22c55e');
+      } else {
+        cardPedalDir.classList.remove('pressed');
+        badgePedalDir.textContent = 'Aberto (HIGH)';
+        woodBoardDir.style.transform = 'rotate(0deg) translateY(0px)';
+        leverDir.setAttribute('y2', '58');
+        rowStatus19.className = 'pin-status-row';
+        volt19.textContent = '3.30 V [HIGH]';
+        volt19.className = 'val-volts high';
+        curr19.textContent = 'Corrente: 0.00 µA';
+        desc19.textContent = 'Repouso: Circuito Aberto';
+        tag19.textContent = '3.3V (Aberto / 0 mA)';
+        tag19.setAttribute('fill', '#c084fc');
+      }
+
+      // 3. Batente com Pente (GPIO 21)
+      if (state.batente) {
+        cardBatente.classList.add('pressed');
+        badgeBatente.textContent = 'Fechado (LOW)';
+        leverBatente.setAttribute('y2', '65');
+        mechBatente.style.transform = 'rotate(-12deg) translateX(-10px)';
+        rowStatus21.className = 'pin-status-row active-green';
+        volt21.textContent = '0.00 V [LOW]';
+        volt21.className = 'val-volts low';
+        curr21.textContent = 'Corrente: ~73.3 µA (GND)';
+        desc21.textContent = 'FECHADO: Pente bateu e compactou a trama';
+      } else {
+        cardBatente.classList.remove('pressed');
+        badgeBatente.textContent = 'Aberto (HIGH)';
+        leverBatente.setAttribute('y2', '48');
+        mechBatente.style.transform = 'rotate(0deg) translateX(0)';
+        rowStatus21.className = 'pin-status-row';
+        volt21.textContent = '3.30 V [HIGH]';
+        volt21.className = 'val-volts high';
+        curr21.textContent = 'Corrente: 0.00 µA';
+        desc21.textContent = 'Repouso: Circuito Aberto';
+      }
+
+      // Mensagem informativa no banner
+      if (state.pedalEsq && !state.pedalDir) {
+        statusBannerText.innerHTML = `<strong>Pedal Esquerdo Ativo:</strong> A corrente flui de 3.3V através de G18 até a chave fechada e drena no GND. O microcontrolador lê 0V e abaixa o Quadro 1.`;
+      } else if (state.pedalDir && !state.pedalEsq) {
+        statusBannerText.innerHTML = `<strong>Pedal Direito Ativo:</strong> A corrente flui de 3.3V através de G19 até a chave fechada e drena no GND. O microcontrolador lê 0V e abaixa o Quadro 2.`;
+      } else if (state.pedalEsq && state.pedalDir) {
+        statusBannerText.innerHTML = `<strong>Ambos os Pedais Ativos:</strong> Dois circuitos independentes drenando corrente para o GND comum.`;
+      } else if (state.batente) {
+        statusBannerText.innerHTML = `<strong>Batente Acionado:</strong> Pino 21 aterrado. Na tecelagem, este pulso confirma o assentamento da passada.`;
+      } else {
+        statusBannerText.innerHTML = `<span>Em repouso: Circuitos abertos. Resistores de Pull-up mantêm as entradas em 3.3V estáveis.</span>`;
+      }
+
+      // Atualiza partículas do fluxo elétrico
+      rebuildParticles();
+    }
+
+    // ==============================================
+    // SISTEMA DE PARTÍCULAS / ANIMAÇÃO DA CORRENTE
+    // ==============================================
+    let particles = [];
+    let animFrameId = null;
+
+    // Constrói partículas em cada caminho que estiver fechado
+    function rebuildParticles() {
+      particles = [];
+      particlesContainer.innerHTML = '';
+
+      const isElectron = state.flowType === 'electrons';
+      const speed = isElectron ? -1.8 : 1.8;
+
+      if (state.pedalEsq) {
+        addParticlesForPath(wireActive18, '#38bdf8', speed, 'P18');
+      }
+      if (state.pedalDir) {
+        addParticlesForPath(wireActive19, '#c084fc', speed, 'P19');
+      }
+      if (state.batente) {
+        addParticlesForPath(wireActive21, '#22c55e', speed, 'P21');
+      }
+    }
+
+    function addParticlesForPath(pathElement, color, speed, idPrefix) {
+      if (!pathElement) return;
+      const totalLength = pathElement.getTotalLength();
+      const numParticles = Math.floor(totalLength / 38);
+
+      for (let i = 0; i < numParticles; i++) {
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('r', '4');
+        circle.setAttribute('fill', color);
+        circle.setAttribute('filter', 'drop-shadow(0 0 5px ' + color + ')');
+        particlesContainer.appendChild(circle);
+
+        // Posição inicial ao longo do caminho
+        let offset = (i / numParticles) * totalLength;
+
+        particles.push({
+          element: circle,
+          path: pathElement,
+          totalLength: totalLength,
+          offset: offset,
+          speed: speed
+        });
+      }
+    }
+
+    // Loop de animação contínua (60fps)
+    function animateParticles() {
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.offset += p.speed;
+
+        if (p.offset > p.totalLength) {
+          p.offset = 0;
+        } else if (p.offset < 0) {
+          p.offset = p.totalLength;
+        }
+
+        const point = p.path.getPointAtLength(p.offset);
+        p.element.setAttribute('cx', point.x);
+        p.element.setAttribute('cy', point.y);
+      }
+
+      animFrameId = requestAnimationFrame(animateParticles);
+    }
+    animateParticles();
+
+    // ==============================================
+    // EVENTOS DE CLIQUE E INTERAÇÃO
+    // ==============================================
+
+    // Configuração dos eventos de clique nos pedais
+    function attachPedalEvents(triggerElement, sensorId) {
+      // Clique via mouse / toque
+      triggerElement.addEventListener('click', (e) => {
+        if (state.clickMode === 'toggle') {
+          const currentState = (sensorId === 'pedal_esq') ? state.pedalEsq :
+                               (sensorId === 'pedal_dir') ? state.pedalDir : state.batente;
+          setSensorState(sensorId, !currentState);
+        }
+      });
+
+      // Modo "Hold" (Manter Pressionado)
+      triggerElement.addEventListener('mousedown', (e) => {
+        if (state.clickMode === 'hold') {
+          setSensorState(sensorId, true);
+        }
+      });
+
+      triggerElement.addEventListener('mouseup', (e) => {
+        if (state.clickMode === 'hold') {
+          setSensorState(sensorId, false);
+        }
+      });
+
+      triggerElement.addEventListener('mouseleave', (e) => {
+        if (state.clickMode === 'hold') {
+          setSensorState(sensorId, false);
+        }
+      });
+
+      // Suporte a Toque em Celulares
+      triggerElement.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (state.clickMode === 'hold') {
+          setSensorState(sensorId, true);
+        } else {
+          const currentState = (sensorId === 'pedal_esq') ? state.pedalEsq :
+                               (sensorId === 'pedal_dir') ? state.pedalDir : state.batente;
+          setSensorState(sensorId, !currentState);
+        }
+      }, { passive: false });
+
+      triggerElement.addEventListener('touchend', (e) => {
+        if (state.clickMode === 'hold') {
+          setSensorState(sensorId, false);
+        }
+      });
+    }
+
+    // Conectar eventos tanto nos cartões da barra inferior quanto nos nós SVG correspondentes
+    attachPedalEvents(cardPedalEsq, 'pedal_esq');
+    attachPedalEvents(document.getElementById('sensor-group-esq'), 'pedal_esq');
+
+    attachPedalEvents(cardPedalDir, 'pedal_dir');
+    attachPedalEvents(document.getElementById('sensor-group-dir'), 'pedal_dir');
+
+    attachPedalEvents(cardBatente, 'batente');
+    attachPedalEvents(document.getElementById('sensor-group-batente'), 'batente');
+
+    // MODO DE CLIQUE: TOGGLE VS HOLD
+    btnModeToggle.addEventListener('click', () => {
+      state.clickMode = 'toggle';
+      btnModeToggle.classList.add('active');
+      btnModeHold.classList.remove('active');
+    });
+
+    btnModeHold.addEventListener('click', () => {
+      state.clickMode = 'hold';
+      btnModeHold.classList.add('active');
+      btnModeToggle.classList.remove('active');
+      // Solta os pedais ao entrar no modo hold
+      resetAllSensors();
+    });
+
+    // SENTIDO DA CORRENTE
+    btnFlowType.addEventListener('click', () => {
+      if (state.flowType === 'conventional') {
+        state.flowType = 'electrons';
+        flowLabel.textContent = 'Sentido: Fluxo Real de Elétrons (GND ➔ +)';
+        btnFlowType.classList.add('active');
+      } else {
+        state.flowType = 'conventional';
+        flowLabel.textContent = 'Sentido: Convencional (+ ➔ GND)';
+        btnFlowType.classList.remove('active');
+      }
+      rebuildParticles();
+    });
+
+    // CONTROLE DE SOM
+    btnSound.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      soundLabel.textContent = state.soundEnabled ? 'Som: Ativado' : 'Som: Mudo';
+      btnSound.classList.toggle('active', state.soundEnabled);
+    });
+
+    // BOTÃO RESET
+    function resetAllSensors() {
+      setSensorState('pedal_esq', false);
+      setSensorState('pedal_dir', false);
+      setSensorState('batente', false);
+      if (state.tafetaRunning) stopTafetaCycle();
+    }
+    btnReset.addEventListener('click', resetAllSensors);
+
+    // ==============================================
+    // CICLO AUTOMÁTICO DE TECELAGEM (TAFETÁ)
+    // ==============================================
+    function stopTafetaCycle() {
+      state.tafetaRunning = false;
+      clearInterval(state.tafetaTimer);
+      state.tafetaTimer = null;
+      btnTafeta.classList.remove('active');
+      cycleLabel.textContent = 'Ciclo Automático (Tafetá)';
+      resetAllSensors();
+    }
+
+    btnTafeta.addEventListener('click', () => {
+      if (state.tafetaRunning) {
+        stopTafetaCycle();
+      } else {
+        state.tafetaRunning = true;
+        btnTafeta.classList.add('active');
+        cycleLabel.textContent = 'Parar Ciclo';
+        state.tafetaStep = 0;
+
+        // Sequência do Tear:
+        // 1. Pisar Pedal Esq (Quadro 1 / Cala A)
+        // 2. Soltar Pedal Esq
+        // 3. Bater Batente (Compactar passada)
+        // 4. Pisar Pedal Dir (Quadro 2 / Cala B)
+        // 5. Soltar Pedal Dir
+        // 6. Bater Batente
+        state.tafetaTimer = setInterval(() => {
+          switch (state.tafetaStep % 6) {
+            case 0:
+              setSensorState('batente', false);
+              setSensorState('pedal_dir', false);
+              setSensorState('pedal_esq', true);
+              break;
+            case 1:
+              setSensorState('pedal_esq', false);
+              break;
+            case 2:
+              setSensorState('batente', true);
+              break;
+            case 3:
+              setSensorState('batente', false);
+              setSensorState('pedal_esq', false);
+              setSensorState('pedal_dir', true);
+              break;
+            case 4:
+              setSensorState('pedal_dir', false);
+              break;
+            case 5:
+              setSensorState('batente', true);
+              break;
+          }
+          state.tafetaStep++;
+        }, 700);
+      }
+    });
+
+    // ==============================================
+    // TECLADO E ACESSIBILIDADE
+    // ==============================================
+    window.addEventListener('keydown', (e) => {
+      // Ignorar caso o foco esteja em campo de entrada
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      const key = e.key.toLowerCase();
+      if (key === '1' || key === 'a' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setSensorState('pedal_esq', state.clickMode === 'toggle' ? !state.pedalEsq : true);
+      } else if (key === '2' || key === 'd' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        setSensorState('pedal_dir', state.clickMode === 'toggle' ? !state.pedalDir : true);
+      } else if (key === ' ' || key === 'b' || key === 'arrowup') {
+        e.preventDefault();
+        setSensorState('batente', state.clickMode === 'toggle' ? !state.batente : true);
+      } else if (key === 't') {
+        e.preventDefault();
+        btnTafeta.click();
+      } else if (key === 'r') {
+        e.preventDefault();
+        resetAllSensors();
+      } else if (key === 'c') {
+        e.preventDefault();
+        btnFlowType.click();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (state.clickMode !== 'hold') return;
+      const key = e.key.toLowerCase();
+      if (key === '1' || key === 'a' || e.key === 'ArrowLeft') {
+        setSensorState('pedal_esq', false);
+      } else if (key === '2' || key === 'd' || e.key === 'ArrowRight') {
+        setSensorState('pedal_dir', false);
+      } else if (key === ' ' || key === 'b' || key === 'arrowup') {
+        setSensorState('batente', false);
+      }
+    });
+
+    // INICIALIZAÇÃO
+    updateInterface();
+  </script>
+</body>
+</html>
