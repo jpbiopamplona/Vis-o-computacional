@@ -13,6 +13,11 @@
  * - SFX estilo Guitar Hero (guitarra limpa nos acertos + ducking no erro)
  */
 (function () {
+  // Configurações centrais de jogabilidade física (fáceis de ajustar/reverter)
+  const ENABLE_SUSTAIN_NOTES = false;
+  const LEAD_TIME_SCALE = 1.3; // +30% no tempo visual de descida (travelMs / leadTimeMs)
+  const MIN_NOTE_GAP_MS = 350;
+
   const LANES = [
     { id: 'pedal_esq', label: 'Esq', keyHint: '1 / A', icon: '◀', color: '#3498db', glow: '#74c0fc', hitSound: 'hit_left' },
     { id: 'batente',   label: 'Bat', keyHint: '2 / S', icon: '▼', color: '#2ecc71', glow: '#69f0ae', hitSound: 'hit_center' },
@@ -181,11 +186,58 @@
   function getActiveDiff() {
     const base = DIFFICULTIES[selectedDiffIdx] || DIFFICULTIES[0];
     const track = getActiveTrack();
-    if (track && !track.isFreeMode && window.TearHeroTracks && window.TearHeroTracks.DIFFICULTY_PROFILES[base.id]) {
-      const prof = window.TearHeroTracks.DIFFICULTY_PROFILES[base.id];
-      return Object.assign({}, base, prof, { bpm: track.bpm || base.bpm });
+    const resolved = (track && !track.isFreeMode && window.TearHeroTracks && window.TearHeroTracks.DIFFICULTY_PROFILES[base.id])
+      ? Object.assign({}, base, window.TearHeroTracks.DIFFICULTY_PROFILES[base.id], { bpm: track.bpm || base.bpm })
+      : Object.assign({}, base);
+    resolved.travelMs = Math.round((resolved.travelMs || 2200) * LEAD_TIME_SCALE);
+    return resolved;
+  }
+
+  function prepareChartResult(built) {
+    if (!built || !Array.isArray(built.notes)) return built;
+
+    const filteredNotes = [];
+    const phraseStats = Object.create(null);
+    let lastAcceptedTime = -Infinity;
+    let sustainCount = 0;
+
+    for (let i = 0; i < built.notes.length; i++) {
+      const src = built.notes[i];
+      if (MIN_NOTE_GAP_MS > 0 && (src.time - lastAcceptedTime) < MIN_NOTE_GAP_MS) {
+        continue;
+      }
+
+      const keepSustain = Boolean(ENABLE_SUSTAIN_NOTES && src.isSustain && src.duration > 0);
+      const duration = keepSustain ? src.duration : 0;
+      const note = Object.assign({}, src, {
+        id: filteredNotes.length + 1,
+        lane: LOOM_CYCLE[filteredNotes.length % LOOM_CYCLE.length],
+        duration,
+        endTime: src.time + duration,
+        isSustain: keepSustain
+      });
+
+      if (keepSustain) sustainCount++;
+      if (note.phraseId) {
+        if (!phraseStats[note.phraseId]) {
+          phraseStats[note.phraseId] = { total: 0, hits: 0, failed: false };
+        }
+        phraseStats[note.phraseId].total++;
+      }
+
+      filteredNotes.push(note);
+      lastAcceptedTime = note.time;
     }
-    return base;
+
+    return Object.assign({}, built, {
+      notes: filteredNotes,
+      phraseStats,
+      stats: {
+        total: filteredNotes.length,
+        sustains: sustainCount,
+        phrases: Object.keys(phraseStats).length
+      }
+    });
   }
 
   function getBaseMultiplier(combo) {
@@ -688,7 +740,7 @@
     if (!listEl) return;
 
     const realCount = tracks.filter((t) => !t.isFreeMode).length;
-    dom['th-track-count'].textContent = `${realCount} ${realCount === 1 ? 'música' : 'músicas'} + Livre`;
+    dom['th-track-count'].textContent = `${realCount} ${realCount === 1 ? 'música' : 'músicas'}`;
 
     listEl.innerHTML = tracks.map((t, idx) => {
       const isSel = idx === selectedTrackIdx;
@@ -815,7 +867,7 @@
         const prof = window.TearHeroTracks.DIFFICULTY_PROFILES[d.id] || d;
         descText = prof.desc || d.desc;
         if (chartForTrack) {
-          const built = window.TearHeroTracks.buildDifficultyChart(chartForTrack, d.id);
+          const built = prepareChartResult(window.TearHeroTracks.buildDifficultyChart(chartForTrack, d.id));
           const sustTxt = built.stats.sustains > 0 ? ` • ${built.stats.sustains} longas` : '';
           metricText = `${built.stats.total} notas${sustTxt}`;
         } else {
@@ -1285,7 +1337,7 @@
     let totalChartNotes = 0;
 
     if (!isFreeMode) {
-      const built = window.TearHeroTracks.buildDifficultyChart(trackData.chart, diff.id);
+      const built = prepareChartResult(window.TearHeroTracks.buildDifficultyChart(trackData.chart, diff.id));
       initialNotes = built.notes;
       phraseStats = built.phraseStats;
       totalChartNotes = Math.max(1, initialNotes.length);
@@ -1380,20 +1432,23 @@
 
         const t = baseTime + beatOffset * beatMs;
 
-        // Proteção contra o debounce físico do ESP32: se não der tempo, pula a nota (a ordem não muda)
-        if (t - run.lastLaneTime[lane] < diff.minSameLaneMs || t - run.lastAnyNoteTime < diff.minAnyLaneMs) {
+        // Proteção contra o debounce físico do ESP32 e espaçamento mínimo entre notas: se não der tempo, pula a nota (a ordem não muda)
+        const minAnyGap = Math.max(diff.minAnyLaneMs, MIN_NOTE_GAP_MS);
+        if (t - run.lastLaneTime[lane] < diff.minSameLaneMs || t - run.lastAnyNoteTime < minAnyGap) {
           continue;
         }
         run.cycleIdx = (run.cycleIdx || 0) + 1;
 
         const inPhrase = isPowerBlock && phraseCount < 6;
+        const duration = 0;
+        const isSustain = Boolean(ENABLE_SUSTAIN_NOTES && duration > 0);
         run.notes.push({
           id: run.nextNoteId++,
           time: t,
           lane,
-          duration: 0,
-          endTime: t,
-          isSustain: false,
+          duration,
+          endTime: t + duration,
+          isSustain,
           hit: false,
           missed: false,
           holding: false,
@@ -1858,7 +1913,7 @@
     }
 
     // Inicia estado de Sustain se for nota longa (>= 260ms)
-    if (note.isSustain) {
+    if (ENABLE_SUSTAIN_NOTES && note.isSustain) {
       if (run.activeSustains[note.lane]) {
         releaseSustain(note.lane, note.time);
       }

@@ -14,3 +14,7 @@ tear-3d/assets/tracks/**/*.mp3
 
 # Músicas em domínio público com arranjo do projeto: estas podem ir para o Git e para o site
 !tear-3d/assets/tracks/pd-*/musica.ogg
+
+# Músicas e capas comerciais (Linkin Park, Ramones...): só no computador do estande, nunca no Git nem no site
+tear-3d/assets/tracks/0*/audio.ogg
+tear-3d/assets/cover/
