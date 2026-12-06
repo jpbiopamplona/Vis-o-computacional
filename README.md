@@ -2,7 +2,7 @@
 
 Modelo 3D interativo do tear de pedal do projeto de extensão (SENAI Roberto Simonsen), com história, produção, circuito dos pedais e o jogo TearHero.
 
-Publicado em: https://raizes-do-tear-desafio.netlify.app (pasta `tear-3d`, ver `netlify.toml`).
+Publicado em: https://raizes-do-tear.netlify.app (pasta `tear-3d`, ver `netlify.toml`).
 
 ## Como o site está organizado
 

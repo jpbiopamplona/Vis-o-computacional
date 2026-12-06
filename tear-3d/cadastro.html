@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tear.css?v=20261203d">
+<link rel="stylesheet" href="assets/tear.css?v=20261206a">
 </head>
 <body class="page">
 <div class="page-wrap">
@@ -29,14 +29,10 @@
         <input class="in" id="nome" name="nome" autocomplete="name" maxlength="80" required placeholder="Como quer aparecer no ranking">
       </label>
 
-      <label class="fld"><span>Unidade SENAI</span>
-        <input class="in" id="filtro" type="search" placeholder="Filtrar por cidade ou nome (ex.: Suzano, Simonsen)" aria-label="Filtrar unidades" style="margin-bottom:8px">
-        <select class="in" id="unidade" name="unidade" required size="1"></select>
-        <small id="un-count"></small>
-      </label>
+      <div class="fld"><span>Unidade</span><div id="unidade"></div></div>
 
-      <label class="fld"><span>Curso</span>
-        <input class="in" id="curso" name="curso" list="cursos" maxlength="100" required placeholder="Comece a digitar ou escolha da lista">
+      <label class="fld"><span>Curso <small class="ov-opc">(opcional)</small></span>
+        <input class="in" id="curso" name="curso" list="cursos" maxlength="100" placeholder="Comece a digitar ou escolha da lista">
         <datalist id="cursos"></datalist>
       </label>
 
@@ -65,55 +61,34 @@
   <section class="card glass" id="login-card">
     <h2>Já tem ID?</h2>
     <form id="lf" class="ov-row" style="align-items:stretch">
-      <input class="in id" id="lid" placeholder="TEAR-0001" style="flex:2; min-width:160px" aria-label="Seu ID">
+      <input class="in id" id="lid" inputmode="numeric" placeholder="ex.: 12 ou TEAR-0012" style="flex:2; min-width:160px" aria-label="Seu ID">
       <button class="btn" type="submit" id="lsend" style="flex:1">Entrar e jogar</button>
     </form>
     <div class="ov-err" id="lerr" role="alert"></div>
   </section>
 </div>
 
-<script src="assets/unidades.js?v=20261203d"></script>
-<script src="assets/conta.js?v=20261203d"></script>
+<script src="assets/unidades.js?v=20261206a"></script>
+<script src="assets/conta.js?v=20261206a"></script>
+<script src="assets/escolha-unidade.js?v=20261206a"></script>
 <script>
 (function () {
   const $ = s => document.querySelector(s);
-  const sel = $('#unidade'), filtro = $('#filtro');
-  const U = window.SENAI_SP;
-  const label = u => `${u.cidade} — ${u.nome}`;
-  const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-  function fill(q) {
-    const nq = norm(q || '');
-    const keep = u => !nq || norm(u.nome + ' ' + u.cidade).includes(nq);
-    const prev = sel.value;
-    sel.innerHTML = '<option value="">Escolha a unidade…</option>';
-    let n = 0;
-    [['Faculdades e campi (ensino superior)', U.faculdades], ['Escolas SENAI (por cidade)', U.escolas]].forEach(([g, list]) => {
-      const items = list.filter(keep); if (!items.length) return;
-      const og = document.createElement('optgroup'); og.label = g;
-      items.forEach(u => { const o = document.createElement('option'); o.value = `${u.nome} – ${u.cidade}`; o.textContent = label(u); og.appendChild(o); n++; });
-      sel.appendChild(og);
-    });
-    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
-    else if (n === 1) sel.selectedIndex = 1;
-    $('#un-count').textContent = nq ? `${n} unidade${n === 1 ? '' : 's'} encontrada${n === 1 ? '' : 's'}` : `${U.faculdades.length + U.escolas.length} unidades no estado de São Paulo`;
-  }
-  filtro.addEventListener('input', () => fill(filtro.value));
-  fill('');
+  const un = window.EscolhaUnidade($('#unidade'), {});
   $('#cursos').innerHTML = window.CURSOS_SUGERIDOS.map(c => `<option value="${c}">`).join('');
 
 
   $('#f').addEventListener('submit', async e => {
     e.preventDefault();
     const err = $('#err'), b = $('#send');
-    const nome = $('#nome').value.trim(), unidade = sel.value, curso = $('#curso').value.trim();
+    const nome = $('#nome').value.trim(), unidade = un.valor(), c = $('#curso').value.trim(), curso = c.length >= 2 ? c : 'Não informado';
     if (nome.length < 2) { err.textContent = 'Digite seu nome.'; $('#nome').focus(); return; }
-    if (!unidade) { err.textContent = 'Escolha sua unidade SENAI.'; sel.focus(); return; }
-    if (curso.length < 2) { err.textContent = 'Informe o curso.'; $('#curso').focus(); return; }
+    if (!unidade) { err.textContent = 'Escolha a unidade (ou "Visitante").'; un.foco(); return; }
     if (!$('#ok').checked) { err.textContent = 'Marque a autorização para aparecer no ranking.'; return; }
     err.textContent = ''; b.disabled = true; b.textContent = 'Gerando…';
     try {
       const j = await Conta.cadastrar(nome, unidade, curso);
+      un.confirmarUso();
       $('#d-nome').textContent = j.nome.split(/\s+/)[0];
       $('#d-id').textContent = j.id;
       $('#form-card').hidden = true; $('#login-card').hidden = true; $('#done').hidden = false;
@@ -131,7 +106,7 @@
     setTimeout(() => { $('#d-copy').textContent = 'Copiar ID'; }, 1800);
   });
   $('#d-new').addEventListener('click', () => {
-    Conta.sair(); $('#f').reset(); filtro.value = ''; fill('');
+    Conta.sair(); $('#f').reset(); un.definir('');
     $('#done').hidden = true; $('#form-card').hidden = false; $('#login-card').hidden = false; $('#nome').focus();
   });
 

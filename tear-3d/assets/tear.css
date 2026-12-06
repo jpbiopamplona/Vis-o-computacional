@@ -490,3 +490,35 @@ body.home-on #hw-status-badge, body.home-on #tip, body.home-on #cam, body.home-o
 .pv-msg[data-tom="err"]{color:#c23b3b}
 #cam .cam-x{position:absolute; top:6px; right:6px; width:26px; height:26px; border:0; border-radius:50%; background:rgba(0,0,0,.62); color:#fff; font-size:13px; cursor:pointer; z-index:2}
 #cam .cam-x:hover{background:#c23b3b}
+
+/* escolha da unidade (um campo só) */
+.eu{display:block}
+.eu-lista{display:flex; flex-direction:column; gap:4px; margin-top:6px; max-height:230px; overflow:auto}
+.eu-item{display:flex; flex-direction:column; align-items:flex-start; gap:1px; text-align:left; width:100%; padding:8px 11px; border:1px solid var(--line); border-radius:10px; background:var(--chip); color:var(--ink); font:inherit; font-size:14px; cursor:pointer}
+.eu-item small{color:var(--muted); font-size:12px}
+.eu-item:hover,.eu-item.on{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, var(--chip))}
+.eu-item.eu-visitante{border-style:dashed}
+.eu-dica{margin:2px 2px 0; font-size:12px; color:var(--muted); font-weight:600}
+.eu-sel{display:flex; align-items:center; gap:10px; padding:9px 11px; border:1.5px solid var(--accent); border-radius:10px; background:color-mix(in srgb, var(--accent) 8%, transparent)}
+.eu-sel .eu-ok{color:var(--accent); font-weight:700}
+.eu-nome{flex:1; display:flex; flex-direction:column; font-size:14px; line-height:1.25}
+.eu-nome small{color:var(--muted); font-size:12px}
+.eu-trocar{border:0; background:none; color:var(--accent); font:inherit; font-size:13px; font-weight:600; cursor:pointer; text-decoration:underline}
+
+/* jogar: atalhos */
+.ov-badge{display:inline-block; min-width:18px; padding:0 5px; border-radius:9px; background:var(--accent); color:#fff; font-size:11px; line-height:18px; margin-left:4px}
+.ov-card .ov-sub{margin:12px 0 6px; font-size:13.5px; color:var(--muted)}
+.ov-recentes{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:6px}
+.ov-rec{display:flex; flex-direction:column; align-items:flex-start; padding:9px 11px; border:1px solid var(--line); border-radius:10px; background:var(--chip); color:var(--ink); font:inherit; cursor:pointer; text-align:left}
+.ov-rec small{color:var(--muted); font-size:12px}
+.ov-rec:hover,.ov-rec:focus-visible{border-color:var(--accent)}
+.ov-inline{display:flex; gap:8px; align-items:flex-end}
+.ov-inline .fld{flex:1; margin:0}
+.ov-chips{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px}
+.ov-chip{padding:6px 10px; border:1px solid var(--line); border-radius:999px; background:var(--chip); color:var(--ink); font:inherit; font-size:12.5px; cursor:pointer}
+.ov-chip[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:#fff}
+.ov-opc{color:var(--muted); font-weight:400}
+.ov-card .fld > span{display:block}
+/* ranking: coluna da música só quando mostra todas */
+body.rk-uma .col-mus{display:none}
+.fld .ov-opc{display:inline; font-size:12px}
