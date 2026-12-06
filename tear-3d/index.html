@@ -3,43 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tear de pedal – modelo 3D interativo</title>
-<meta name="description" content="Modelo 3D interativo de um tear de pedal para tapete de retalho, com controle por gestos.">
+<title>Raízes do Tear</title>
+<meta name="description" content="O tear de pedal, das origens ao protótipo do SENAI: modelo 3D interativo, história, produção e o jogo TearHero.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧶</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tear.css">
+<link rel="stylesheet" href="assets/tear.css?v=20261203d">
+<link rel="stylesheet" href="assets/tear-hero.css?v=20261203d">
 </head>
-<body>
+<body class="home-on">
 <div class="app">
   <main id="view" aria-label="Visualização 3D do tear">
-    <div id="cam" hidden><video playsinline muted></video><canvas></canvas><div id="gesto">Procurando as mãos</div></div>
+    <div id="cam" hidden><video playsinline muted></video><canvas></canvas><div id="gesto">Procurando as mãos</div><button class="cam-x" id="cam-x" type="button" aria-label="Desligar a câmera" title="Desligar a câmera">✕</button></div>
     <div id="mbanner" class="glass" hidden>Está no celular? <a href="celular.html">Versão para celular</a><button class="x" id="mbanner-x" aria-label="Fechar aviso">✕</button></div>
     <div id="cursor" hidden><span></span></div>
     <div id="tip" hidden></div>
     <div id="toast" class="glass" role="status"></div>
 
+    <!-- tela inicial -->
+    <section id="home" aria-labelledby="home-h">
+      <div class="home-card glass">
+        <p class="home-kicker">Projeto de extensão · SENAI Roberto Simonsen</p>
+        <h1 id="home-h">Raízes do Tear</h1>
+        <p class="home-lead">O tear de pedal, das primeiras fibras ao protótipo que o grupo montou no SENAI. Veja como cada peça funciona, de onde ele veio e quanto ele produz.</p>
+        <div class="home-actions">
+          <button class="btn big" id="go-explorar">Explorar o tear</button>
+          <button class="btn ghost big" id="go-jogar">Jogar TearHero</button>
+        </div>
+        <a class="home-link" href="ranking.html">Ver o ranking do TearHero →</a>
+      </div>
+    </section>
+
+    <!-- explorar -->
     <header class="topbar">
-      <div>
+      <div class="brand">
+        <button class="home-btn" id="home-btn" title="Voltar ao início">← Início</button>
         <h1>Tear de pedal</h1>
-        <p class="sub">Clique numa peça para ver o que ela faz. Setas ← → percorrem as peças; P abre a produção.</p>
+        <p class="sub">Clique numa peça para ver o que ela faz.</p>
+        <button class="btn ghost small" id="tour-btn">Ver as peças uma a uma</button>
       </div>
-      <div class="tools">
-        <div class="seg glass" role="group" aria-label="Vistas">
-          <button data-view="iso">Visão geral</button>
-          <button data-view="frente">Frente</button>
-          <button data-view="lateral">Lateral</button>
-          <button data-view="topo">Topo</button>
-        </div>
-        <div class="seg glass" role="group" aria-label="Ferramentas">
-          <button id="explode-btn" aria-pressed="false">Separar peças</button>
-          <button id="cam-btn2">Gestos</button>
-          <button id="prod-btn" aria-pressed="true">Produção</button>
-          <button id="full-btn">Tela cheia</button>
-        </div>
-        <button id="panel-btn" class="burger glass" aria-label="Abrir menu" aria-expanded="false" aria-controls="panel"><span></span><span></span><span></span></button>
+      <div class="seg glass views" role="group" aria-label="Vistas">
+        <button data-view="iso">Visão geral</button>
+        <button data-view="frente">Frente</button>
+        <button data-view="lateral">Lateral</button>
+        <button data-view="topo">Topo</button>
+        <button id="explode-btn" aria-pressed="false">Separar peças</button>
       </div>
+      <nav class="seg glass tabs" aria-label="Seções">
+        <button data-tab="historia" aria-pressed="false">História</button>
+        <button data-tab="producao" aria-pressed="false">Produção</button>
+        <button data-tab="circuito" aria-pressed="false">Circuito</button>
+        <button data-tab="mais" aria-pressed="false">Mais</button>
+      </nav>
     </header>
 
     <article class="info glass" id="info" aria-live="polite">
@@ -60,48 +76,6 @@
       </div>
     </article>
 
-    <article class="glass" id="prod" aria-label="Produção de tecido">
-      <div class="info-top">
-        <strong><span class="live"></span><span id="p-state">Tear ligado</span></strong>
-        <button id="p-mini" aria-label="Expandir produção">0,0 cm</button>
-        <button class="x" id="prod-min" aria-label="Minimizar produção">–</button>
-        <button class="x" id="prod-close" aria-label="Fechar produção">✕</button>
-      </div>
-      <div class="pbody">
-        <h3 class="ph">Nesta simulação</h3>
-        <div class="big" id="p-len">0,0 cm</div>
-        <div class="kv"><span>de tapete em <b id="p-time">00:00</b> ligado</span><span><b id="p-picks">0</b> <span id="p-pl">passadas</span></span></div>
-
-        <h3 class="ph">Esse pedaço, na vida real, levaria</h3>
-        <div class="cmp-row"><span>Artesã no tear de pedal</span><b id="p-tman">–</b></div>
-        <div class="bar"><i id="p-bm"></i></div>
-        <div class="cmp-row"><span>Tear automatizado</span><b id="p-tauto">–</b></div>
-        <div class="bar a"><i id="p-ba"></i></div>
-
-        <h3 class="ph">Numa jornada de <span id="p-jhv">8</span> h</h3>
-        <div class="duo">
-          <div><small>Manual</small><b id="p-dman">–</b></div>
-          <div class="a"><small>Automatizado</small><b id="p-dauto">–</b></div>
-        </div>
-        <p class="x-note" id="p-x"></p>
-
-        <details>
-          <summary>Parâmetros e referências</summary>
-          <label class="field">Passadas por cm de tapete <input type="number" id="p-ppc" min="0.5" max="10" step="0.1" value="2"></label>
-          <label class="field">Artesã: cm de tapete por hora <input type="number" id="p-man" min="1" max="200" step="1" value="30"></label>
-          <label class="field">Mecanizado: metros por dia <input type="number" id="p-auto" min="1" max="2000" step="10" value="300"></label>
-          <label class="field">Horas de uma jornada <input type="number" id="p-jh" min="1" max="24" step="0.5" value="8"></label>
-          <ul class="refs">
-            <li>Tapete de retalho costuma ter de 4 a 8 passadas por polegada (≈ 1,6 a 3 por cm).</li>
-            <li>Tecelãs de tapete de retalho relatam cerca de 30 cm (1 pé) por hora no tear de pedal, contando só o tempo tecendo.</li>
-            <li>Um fabricante nacional de tear mecanizado para tapete de malha anuncia de 240 a 360 m lineares por dia.</li>
-            <li>Não entram na conta: preparar o urdume, cortar e emendar tiras e o acabamento. Meçam na oficina para ajustar.</li>
-          </ul>
-          <div class="row"><button class="btn ghost" id="p-reset">Zerar contagem</button></div>
-        </details>
-      </div>
-    </article>
-
     <div class="cycle glass" id="cycle" aria-label="Ciclo de tecelagem">
       <button class="play" id="play">Pausar</button>
       <ol id="steps">
@@ -115,54 +89,160 @@
   </main>
 
   <div id="scrim"></div>
-  <aside id="panel" class="glass" aria-label="Menu" aria-hidden="true">
-    <div class="panel-head"><strong>Menu</strong><button class="x" id="panel-close" aria-label="Fechar menu">✕</button></div>
-    <section>
-      <h2>Controle por gestos</h2>
-      <p class="note">A webcam acompanha até duas mãos. O mouse e o teclado continuam funcionando.</p>
-      <div class="row"><button class="btn" id="cam-btn">Ativar câmera</button></div>
-      <p id="cam-status">Câmera desligada.</p>
-      <dl class="gest">
-        <dt>Uma mão aberta</dt><dd>Mova a mão para girar o tear.</dd>
-        <dt>Duas mãos abertas</dt><dd>Afaste as mãos para aproximar, junte para afastar. Mover as duas juntas também gira.</dd>
-        <dt>Indicador esticado</dt><dd>Move o cursor; o nome da peça aparece ao passar por ela.</dd>
-        <dt>Pinça (polegar e indicador)</dt><dd>Seleciona a peça sob o cursor. Pinça no vazio fecha a explicação.</dd>
-        <dt>Punho fechado</dt><dd>Descanso: reposicione as mãos sem mexer na vista.</dd>
-      </dl>
-    </section>
-    <section>
-      <h2>Movimento</h2>
-      <div class="ctl"><label for="speed">Velocidade da tecelagem <output id="speed-o">1,0×</output></label>
-        <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"></div>
-      <div class="ctl"><label for="explode">Separação das peças <output id="explode-o">0%</output></label>
-        <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></div>
-      <label class="check"><input type="checkbox" id="autorot" checked> Girar sozinho quando ninguém mexe</label>
-    </section>
-    <section>
-      <h2>Componentes</h2>
-      <p class="note">Clique no nome para ver a explicação; desmarque para esconder a peça.</p>
-      <ul id="parts"></ul>
-    </section>
-    <section>
-      <h2>Abrir no celular</h2>
-      <p class="note">Aponte a câmera do celular para o código. A versão de celular mostra o modelo e a explicação de cada peça, sem o controle por gestos.</p>
-      <div id="qr"></div>
-      <a id="m-link" href="celular.html">celular.html</a>
-      <p class="note" id="qr-note" style="margin-top:8px"></p>
-    </section>
-    <section>
-      <h2>Dimensões</h2>
-      <p class="note" id="dim-note">Valores estimados pelas fotos, tomando o piso como ~40 cm. Troque pelas medidas reais do tear.</p>
-      <div id="dims"></div>
-      <div class="row"><button class="btn ghost" id="reset-dims">Voltar às estimativas</button></div>
-    </section>
+  <aside id="panel" class="glass" aria-label="Seção" aria-hidden="true">
+    <div class="panel-head"><strong id="panel-title">História</strong><button class="x" id="panel-close" aria-label="Fechar">✕</button></div>
+
+    <div class="tab" data-tab="historia">
+      <p class="note">De onde veio o tear de pedal, em 8 momentos. Toque em "ver no tear" para destacar a peça no modelo.</p>
+      <ol class="hist" id="hist"></ol>
+    </div>
+
+    <div class="tab" data-tab="producao">
+      <section class="pv" id="pv" aria-live="polite">
+        <h3 class="ph">Produção ao vivo</h3>
+        <p class="note">Teça com os pedais, os botões ou as teclas 1, 2 e 3, sempre nesta ordem. Cada pedal seguido do batente é uma passada.</p>
+        <ol class="pv-ordem" id="pv-ordem" aria-label="Ordem do tear">
+          <li data-passo="pedal_esq">Pedal esquerdo</li>
+          <li data-passo="batente_1">Batente</li>
+          <li data-passo="pedal_dir">Pedal direito</li>
+          <li data-passo="batente_2">Batente</li>
+          <li class="pv-volta" aria-label="volta ao começo">↺</li>
+        </ol>
+        <div class="trio pv-num">
+          <div><small>Passadas</small><b id="pv-pass">0</b><span id="pv-ritmo">–</span></div>
+          <div class="a"><small>Tecido</small><b id="pv-cm">0 cm</b><span id="pv-tap">0% do tapete</span></div>
+          <div><small>Fora da ordem</small><b id="pv-err">0</b><span id="pv-ult">–</span></div>
+        </div>
+        <div class="bar a pv-bar"><i id="pv-bar"></i></div>
+        <p class="pv-msg" id="pv-msg">Comece pelo pedal esquerdo.</p>
+        <p class="x-note" id="pv-proj" hidden></p>
+        <div class="row"><button class="btn ghost small" id="pv-zerar" type="button">Zerar contagem</button></div>
+      </section>
+      <p class="note">Quanto tempo leva um tapete no tear de pedal da oficina, comparado a uma máquina automatizada.</p>
+<article id="prod" aria-label="Produção: comparação por tapete">
+  <div class="pbody" id="p-body">
+    <h3 class="ph">Tempo para fazer 1 tapete de <span id="p-L1">60 cm</span></h3>
+    <div class="cmp-row"><span>Artesã no tear de pedal <em class="tag">medido na oficina</em></span><b id="p-tman">–</b></div>
+    <div class="bar"><i id="p-bm"></i></div>
+    <div class="cmp-row" id="p-rowtec" hidden><span>Artesã, só tecendo <em class="tag">medido</em></span><b id="p-ttec">–</b></div>
+    <div class="bar" id="p-bartec" hidden><i id="p-bt"></i></div>
+    <div class="cmp-row"><span>Máquina, capacidade real <em class="tag">OEE <span id="p-oeev">65</span>%</em></span><b id="p-treal">–</b></div>
+    <div class="bar a"><i id="p-br"></i></div>
+    <div class="cmp-row"><span>Máquina, anunciado pelo fabricante</span><b id="p-tnom">–</b></div>
+    <div class="bar a2"><i id="p-bn"></i></div>
+
+    <h3 class="ph">Numa jornada de <span id="p-jhv">8</span> h</h3>
+    <div class="trio">
+      <div><small>Artesã</small><b id="p-dman">–</b><span id="p-dmanm">–</span></div>
+      <div class="a"><small>Máquina real</small><b id="p-dreal">–</b><span id="p-drealm">–</span></div>
+      <div class="a2"><small>Anunciado</small><b id="p-dnom">–</b><span id="p-dnomm">–</span></div>
+    </div>
+    <p class="x-note" id="p-x"></p>
+    <p class="p-sim">A animação automática do tear é acelerada e só ilustra o ciclo. Ela não entra nesta conta; a produção ao vivo conta só o que você tece.</p>
+
+    <details>
+      <summary>Parâmetros e de onde vêm os números</summary>
+      <label class="field">Comprimento do tapete (cm) <input type="number" id="p-L" min="10" max="500" step="5" value="60"></label>
+      <label class="field">Artesã: tapetes por jornada <input type="number" id="p-tpd" min="0.5" max="50" step="0.5" value="4"></label>
+      <label class="field">Horas da jornada <input type="number" id="p-jh" min="1" max="24" step="0.5" value="8"></label>
+      <label class="field">Artesã: minutos só tecendo, por tapete (opcional) <input type="number" id="p-tec" min="0" max="600" step="1" placeholder="—"></label>
+      <label class="field">Máquina: metros por dia anunciados <input type="number" id="p-auto" min="1" max="2000" step="10" value="300"></label>
+      <label class="field">Máquina: eficiência real, OEE (%) <input type="number" id="p-oee" min="5" max="100" step="1" value="65"></label>
+      <label class="field">Passadas por cm de tapete (produção ao vivo e animação) <input type="number" id="p-ppc" min="0.5" max="10" step="0.1" value="2"></label>
+      <ul class="refs">
+        <li><b>Artesã:</b> medido na oficina do projeto. São 4 tapetes de 60 cm numa jornada de 8 h, incluindo montar o urdume, cortar e emendar as tiras, tecer e fazer o acabamento.</li>
+        <li><b>Máquina, anunciado:</b> um fabricante nacional de tear mecanizado para tapete de malha anuncia de 240 a 360 m lineares por dia. Usamos 300 m.</li>
+        <li><b>Máquina, real:</b> anunciado × OEE (disponibilidade × desempenho × qualidade). O OEE desconta paradas para trocar o urdume, emendar o fio, fazer ajustes e refugo. Referência: 85% é considerado classe mundial, e fábricas comuns ficam perto de 60%.</li>
+        <li>A comparação considera a mesma largura de tapete nos dois casos.</li>
+      </ul>
+    </details>
+  </div>
+</article>
+    </div>
+
+    <div class="tab" data-tab="circuito">
+      <p class="note">Os pedais e o batente do protótipo têm chaves de fim de curso ligadas a um ESP32. Conecte pelo cabo USB ou pelo Bluetooth (Chrome ou Edge), ou use os botões abaixo para mover o tear.</p>
+      <div id="hw-slot"></div>
+      <details class="hw-ajuda">
+        <summary>Como ligar o ESP32</summary>
+        <ol>
+          <li>Grave no ESP32 o <b>firmware_esp32/firmware_esp32.ino</b> (placa "ESP32 Dev Module"). O <i>esp32_tear_controller</i> antigo não serve.</li>
+          <li>Feche o Monitor Serial do Arduino e a janela "Ponte ESP32" (Python): só um programa usa a USB por vez.</li>
+          <li><b>USB:</b> clique em Conectar USB e escolha a porta "CP210x", "CH340" ou "USB Serial". Se a lista vier vazia, troque o cabo (precisa ser de dados) ou instale o driver.</li>
+          <li><b>Bluetooth:</b> ligue o Bluetooth do computador, clique em Conectar Bluetooth e escolha <b>Tear-ESP32</b>. Não precisa parear no Windows.</li>
+          <li>O LED azul da placa pisca a cada pedal acionado e fica aceso com o Bluetooth conectado.</li>
+        </ol>
+      </details>
+      <div class="row"><a class="btn" href="caminho_corrente_pedais.html">Ver o caminho da corrente</a></div>
+      <p class="note">O simulador mostra o esquema do ESP32, os resistores internos e o que acontece em cada pino quando um pedal é acionado.</p>
+    </div>
+
+    <div class="tab" data-tab="mais">
+      <section>
+        <h2>Modelo</h2>
+        <div class="seg glass estilo-seg" role="group" aria-label="Estilo do modelo">
+          <button data-estilo="senai">Protótipo SENAI</button>
+          <button data-estilo="madeira">Tear tradicional</button>
+        </div>
+      </section>
+      <section>
+        <h2>Controle por gestos</h2>
+        <p class="note">A webcam acompanha até duas mãos: mão aberta gira, duas mãos aproximam ou afastam, indicador move o cursor e a pinça escolhe a peça.</p>
+        <div class="row"><button class="btn" id="cam-btn">Ativar câmera</button></div>
+        <p id="cam-status">Câmera desligada.</p>
+      </section>
+      <section>
+        <h2>Movimento</h2>
+        <div class="ctl"><label for="speed">Velocidade da tecelagem <output id="speed-o">1,0×</output></label>
+          <input type="range" id="speed" min="0.2" max="3" step="0.1" value="1"></div>
+        <div class="ctl"><label for="explode">Separação das peças <output id="explode-o">0%</output></label>
+          <input type="range" id="explode" min="0" max="1" step="0.01" value="0"></div>
+        <label class="check"><input type="checkbox" id="autorot"> Girar o tear sozinho quando ninguém mexe</label>
+        <div class="row"><button class="btn ghost" id="full-btn">Tela cheia</button></div>
+      </section>
+      <section>
+        <h2>Peças</h2>
+        <p class="note">Clique no nome para ver a explicação; desmarque para esconder a peça.</p>
+        <ul id="parts"></ul>
+      </section>
+      <section>
+        <h2>Medidas</h2>
+        <p class="note" id="dim-note">Valores estimados pelas fotos. Troque pelas medidas reais.</p>
+        <div id="dims"></div>
+        <div class="row"><button class="btn ghost" id="reset-dims">Voltar às estimativas</button></div>
+      </section>
+      <section>
+        <h2>Abrir no celular</h2>
+        <p class="note">Aponte a câmera do celular para o código.</p>
+        <div id="qr"></div>
+        <a id="m-link" href="celular.html">celular.html</a>
+        <p class="note" id="qr-note" style="margin-top:8px"></p>
+      </section>
+    </div>
   </aside>
 </div>
 
+<!-- jogar: quem é você -->
+<div class="ov" id="jogo" hidden role="dialog" aria-modal="true" aria-labelledby="jogo-h">
+  <div class="ov-card" id="jogo-card"></div>
+</div>
+
+<div id="tear-hero-root" aria-label="Modo TearHero"></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="assets/tear.js"></script>
-<script type="module" src="assets/gestos.js"></script>
+<script src="assets/tear.js?v=20261203d"></script>
+<script src="assets/tear-hardware.js?v=20261203d"></script>
+<script src="assets/tear-hero-templates.js?v=20261203d"></script>
+<script src="assets/tear-hero-tracks.js?v=20261204a"></script>
+<script src="assets/tear-hero-audio.js?v=20261203d"></script>
+<script src="assets/tear-hero.js?v=20261204a"></script>
+<script src="assets/unidades.js?v=20261203d"></script>
+<script src="assets/historia.js?v=20261203d"></script>
+<script src="assets/conta.js?v=20261203d"></script>
+<script src="assets/ui.js?v=20261203d"></script>
+<script src="assets/jogo.js?v=20261203d"></script>
+<script type="module" src="assets/gestos.js?v=20261203d"></script>
 <script>
   // aviso para quem abrir a versão completa num celular
   (function(){

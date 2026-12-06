@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/tear.css">
+<link rel="stylesheet" href="assets/tear.css?v=20261203d">
 </head>
 <body class="m">
 <div class="app">
@@ -40,6 +40,11 @@
   <section class="m-content">
     <p class="lead">Toque numa peça do modelo ou abra um item da lista para ver o que ela faz. Arraste o modelo para girar e use dois dedos para aproximar.</p>
 
+    <div class="seg glass estilo-seg" role="group" aria-label="Estilo do modelo" style="margin-bottom:18px">
+      <button data-estilo-m="senai">Protótipo SENAI</button>
+      <button data-estilo-m="madeira">Tear tradicional</button>
+    </div>
+
     <h2>Como o tear funciona</h2>
     <ol class="m-steps">
       <li data-part="pedais"><b>1</b><div><strong>O pedal abre a cala</strong><span>O tecelão pisa um pedal. Pelo cordão, um quadro desce e o outro sobe, separando os fios do urdume em duas camadas.</span></div></li>
@@ -51,12 +56,29 @@
     <h2>Peças</h2>
     <div id="pieces"></div>
 
-    <p class="m-foot">No computador, a <a href="index.html">versão completa</a> tem controle por gestos, contagem de produção e ajuste de medidas.</p>
+    <h2>História</h2>
+    <p class="lead" style="margin-bottom:14px">De onde veio o tear de pedal, em 8 momentos.</p>
+    <ol class="hist" id="hist"></ol>
+
+    <h2>Produção</h2>
+    <p class="lead" style="margin-bottom:10px">Um tapete de 60 cm no tear de pedal da oficina, comparado a uma máquina automatizada.</p>
+    <div class="trio">
+      <div><small>Artesã</small><b>4 tapetes</b><span>por jornada de 8 h</span></div>
+      <div class="a"><small>Máquina real</small><b>325</b><span>tapetes (OEE 65%)</span></div>
+      <div><small>Anunciado</small><b>500</b><span>tapetes por dia</span></div>
+    </div>
+    <p class="x-note">A artesã leva cerca de 2 h por tapete, contando montar o urdume, cortar as tiras, tecer e fazer o acabamento (medido na oficina). A máquina faz muito mais, mas o tear de pedal compensa no tapete sob medida, nas cores escolhidas e no aproveitamento de retalho.</p>
+
+    <h2>TearHero</h2>
+    <p class="lead">O jogo roda no computador, com os pedais do tear. <a href="ranking.html" style="color:var(--accent); font-weight:600">Ver o ranking →</a></p>
+
+    <p class="m-foot">No computador, a <a href="index.html">versão completa</a> tem o jogo, o circuito dos pedais, o controle por gestos e o ajuste de medidas.</p>
   </section>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="assets/tear.js"></script>
+<script src="assets/tear.js?v=20261203d"></script>
+<script src="assets/historia.js?v=20261203d"></script>
 <script>
 (function(){
   var T = window.TEAR, list = document.getElementById('pieces');
@@ -83,10 +105,35 @@
     cards.forEach(function(d){ var want = d.dataset.k === k; if (d.open !== want) d.open = want; });
     if (k && !fromList){ var d = list.querySelector('[data-k="' + k + '"]'); if (d) d.scrollIntoView({behavior:'smooth', block:'start'}); }
   };
+  // linha do tempo
+  var esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
+  var hist = document.getElementById('hist');
+  if (hist && window.HISTORIA){
+    hist.innerHTML = window.HISTORIA.map(function(h){
+      return '<li><span class="hist-when">' + esc(h.quando) + '</span><h3>' + esc(h.titulo) + '</h3><p>' + esc(h.texto) + '</p>' +
+        '<div class="hist-foot"><a href="' + esc(h.url) + '" target="_blank" rel="noopener">Fonte: ' + esc(h.fonte) + '</a>' +
+        (h.peca ? '<button class="btn ghost small" data-peca="' + esc(h.peca) + '">Ver no tear</button>' : '') + '</div></li>';
+    }).join('');
+    hist.addEventListener('click', function(e){ var b = e.target.closest('[data-peca]'); if (b) T.setSel(b.dataset.peca); });
+  }
   [].forEach.call(document.querySelectorAll('.m-steps [data-part]'), function(li){
     li.addEventListener('click', function(){ T.setSel(li.dataset.part); });
   });
 })();
+</script>
+<script>
+  // a lista de peças é montada com os textos do estilo escolhido; trocar recarrega a página
+  (function(){
+    var atual = 'senai'; try { if (localStorage.getItem('tear.estilo') === 'madeira') atual = 'madeira'; } catch (e) {}
+    document.querySelectorAll('[data-estilo-m]').forEach(function(b){
+      b.setAttribute('aria-pressed', String(b.dataset.estiloM === atual));
+      b.addEventListener('click', function(){
+        if (b.dataset.estiloM === atual) return;
+        try { localStorage.setItem('tear.estilo', b.dataset.estiloM); } catch (e) {}
+        location.reload();
+      });
+    });
+  })();
 </script>
 </body>
 </html>

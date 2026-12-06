@@ -1,0 +1,17 @@
+[build]
+  publish = "tear-3d"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Permissions-Policy = "camera=(self), serial=(self), bluetooth=(self)"
+
+# páginas sempre conferidas com o servidor (os arquivos de assets/ levam ?v= na versão)
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -68,3 +68,13 @@ O ideal é substituir por medições feitas na oficina.
 - [three.js r128](https://threejs.org/) para o 3D
 - [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) para a detecção das mãos
 - [qrcodejs](https://github.com/davidshimjs/qrcodejs) para o QR code
+
+## TearHero, conta e ranking
+
+- **TearHero** (feito pelo Antonio): jogo de ritmo com três trilhas — pedal esquerdo, batente e pedal direito. Funciona com o ESP32 (USB) ou com os botões e as teclas 1·2·3 / A·S·D. Cada acerto tece uma fileira da peça no tear 3D; ao completar as 64 fileiras sai a pontuação, a precisão e a nota (S, A, B, C).
+- **Tela de início**: entrar com o ID, criar cadastro ou só explorar o tear.
+- `cadastro.html`: nome, unidade SENAI (112 unidades do estado de SP: 17 faculdades e campi e 95 escolas) e curso. O banco gera o ID automático (`TEAR-0001`, `TEAR-0002`, …).
+- Ao concluir uma peça, a pontuação vai para o ranking do nível jogado (Iniciante, Artesão, Mestre). Quem jogou sem entrar pode entrar com o ID na tela de resultado e salvar.
+- `ranking.html`: melhor resultado de cada pessoa por nível, filtro por unidade e atualização automática (bom para deixar numa TV).
+- Banco: Supabase (projeto `raizes-do-tear`). As tabelas ficam fechadas; o site só chama as funções `cadastrar_jogador`, `buscar_jogador`, `registrar_tearhero` (confere se o resultado é possível pelas regras do jogo e calcula precisão e nota) e `ranking_tearhero`. O SQL está em `supabase/002_tearhero.sql`.
+- Sons próprios do TearHero: veja `assets/audio/README.md` (os arquivos precisam ser listados em `assets/audio/sons.json`).

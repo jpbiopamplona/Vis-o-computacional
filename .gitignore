@@ -1,0 +1,17 @@
+# Ambiente virtual Python
+bridge/.venv/
+__pycache__/
+*.py[cod]
+
+# Subprojeto com repositório Git próprio
+Vis-o-computacional/
+
+.netlify/
+
+# Arquivos de áudio das faixas musicais (TearHero)
+*.ogg
+tear-3d/assets/tracks/**/*.mp3
+
+# Músicas em domínio público com arranjo do projeto: estas podem ir para o Git e para o site
+!tear-3d/assets/tracks/pd-*/musica.ogg
+!tear-3d/assets/tracks/*/audio.ogg

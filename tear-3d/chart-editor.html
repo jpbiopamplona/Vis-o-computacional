@@ -1,0 +1,1676 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TearHero – Editor & Calibrador DIY de Charts</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎸</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d131a;
+    --panel: rgba(20, 28, 37, 0.92);
+    --chip: rgba(255, 255, 255, 0.06);
+    --line: rgba(255, 255, 255, 0.12);
+    --ink: #eef3f7;
+    --muted: #93a4b5;
+    --accent: #e57a91;
+    --lane0: #3498db;
+    --lane1: #2ecc71;
+    --lane2: #f39c12;
+    --danger: #e74c3c;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Archivo", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(120% 90% at 30% 10%, #192433 0%, var(--bg) 72%);
+    color: var(--ink);
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  button, input, select {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: rgba(229, 122, 145, 0.18);
+    color: var(--accent);
+    border: 1px solid rgba(229, 122, 145, 0.35);
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--chip);
+    color: var(--ink);
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: background .15s, border-color .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.25); }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.rec-on { background: #dc2626; border-color: #f87171; color: #fff; animation: pulseRec 1s infinite; }
+  .btn.active { background: rgba(52, 152, 219, 0.28); border-color: #3498db; color: #fff; }
+  .btn.sm { padding: 4px 8px; font-size: 12px; border-radius: 7px; }
+  .btn.danger { border-color: rgba(231, 76, 60, 0.5); color: #fca5a5; }
+  @keyframes pulseRec {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
+    50% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+  }
+
+  /* Layout principal */
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 332px 1fr;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  .sidebar {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .section {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+  .section:last-child { border-bottom: 0; padding-bottom: 0; }
+  .section h2 {
+    margin: 0 0 8px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  input[type="text"], input[type="number"], select {
+    width: 100%;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: rgba(8, 12, 18, 0.72);
+    color: var(--ink);
+    font-size: 13px;
+  }
+  input[type="file"] {
+    font-size: 11.5px;
+    color: var(--muted);
+    width: 100%;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  /* Painel direito: transporte + canvas timeline + inspetor */
+  .main-pane {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .transport {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .time-readout {
+    font-size: 17px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    padding: 5px 11px;
+    border-radius: 9px;
+    background: rgba(8, 12, 18, 0.8);
+    border: 1px solid var(--line);
+    min-width: 152px;
+    text-align: center;
+  }
+  .timeline-card {
+    flex: 1;
+    min-height: 260px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .timeline-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+    font-size: 12px;
+  }
+  .timeline-canvas-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 200px;
+    background: #0a1017;
+  }
+  #timeline-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .timeline-scrubber {
+    padding: 6px 12px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .inspector {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+  }
+  .lane-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .lane-pill {
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    transition: transform .08s, box-shadow .1s;
+  }
+  .lane-pill.l0 { border-color: var(--lane0); color: #74c0fc; }
+  .lane-pill.l1 { border-color: var(--lane1); color: #69f0ae; }
+  .lane-pill.l2 { border-color: var(--lane2); color: #ffd166; }
+  .lane-pill.lit { transform: scale(1.08); color: #fff; }
+  .lane-pill.l0.lit { background: var(--lane0); box-shadow: 0 0 14px var(--lane0); }
+  .lane-pill.l1.lit { background: var(--lane1); box-shadow: 0 0 14px var(--lane1); }
+  .lane-pill.l2.lit { background: var(--lane2); box-shadow: 0 0 14px var(--lane2); }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 34, 0.96);
+    border: 1px solid var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transform: translateY(8px);
+    pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 99;
+  }
+  .toast.show { opacity: 1; transform: none; }
+
+  @media (max-width: 980px) {
+    body { overflow: auto; }
+    .workspace { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>🎸 TearHero • Editor &amp; Calibrador DIY</h1>
+      <span class="badge">AudioContext Sync</span>
+      <span class="badge" id="hw-badge">Teclado 1/A · 2/S · 3/D</span>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn" id="btn-usb">🔌 Conectar ESP32 USB</button>
+      <button type="button" class="btn" id="btn-copy-manifest">📋 Copiar trecho manifest.json</button>
+      <button type="button" class="btn primary" id="btn-download">⬇ Baixar chart.json</button>
+      <a class="btn" href="index.html">← Voltar ao Tear 3D</a>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Barra Lateral: Carregamento, Metadados, Calibrador, Prévia e Gravação -->
+    <aside class="sidebar">
+      <div class="section">
+        <h2>1. Carregar Música &amp; Chart</h2>
+        <label class="field">
+          Faixa do catálogo (manifest.json)
+          <select id="ed-track-select"><option value="">Carregando catálogo…</option></select>
+        </label>
+        <div class="row" style="margin-bottom:10px">
+          <button type="button" class="btn primary sm" id="btn-load-catalog">Carregar selecionada</button>
+          <button type="button" class="btn sm" id="btn-new-chart">Novo chart vazio</button>
+        </div>
+        <label class="field">
+          Áudio local (.ogg / .mp3)
+          <input type="file" id="file-audio" accept=".ogg,.mp3,.wav,audio/*">
+        </label>
+        <label class="field">
+          Chart local (.json)
+          <input type="file" id="file-chart" accept=".json,application/json">
+        </label>
+        <div id="audio-status" style="font-size:11.5px;color:var(--muted)">Nenhum áudio carregado.</div>
+      </div>
+
+      <div class="section">
+        <h2>2. Metadados &amp; Calibração de Offset</h2>
+        <div class="field-row">
+          <label class="field">
+            ID da faixa
+            <input type="text" id="meta-id" value="custom-track">
+          </label>
+          <label class="field">
+            BPM
+            <input type="number" id="meta-bpm" min="40" max="260" step="0.5" value="120">
+          </label>
+        </div>
+        <div class="field-row">
+          <label class="field">
+            Título (para manifest)
+            <input type="text" id="meta-title" value="Minha Música">
+          </label>
+          <label class="field">
+            Artista (para manifest)
+            <input type="text" id="meta-artist" value="Banda">
+          </label>
+        </div>
+        <label class="field">
+          offsetMs: <strong id="offset-val" style="color:var(--ink)">0 ms</strong>
+          <input type="range" id="offset-slider" min="-500" max="500" step="5" value="0">
+        </label>
+        <div class="row">
+          <button type="button" class="btn sm" data-offset-nudge="-50">-50 ms</button>
+          <button type="button" class="btn sm" data-offset-nudge="-10">-10 ms</button>
+          <button type="button" class="btn sm" id="btn-offset-zero">0</button>
+          <button type="button" class="btn sm" data-offset-nudge="10">+10 ms</button>
+          <button type="button" class="btn sm" data-offset-nudge="50">+50 ms</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>3. Prévia (Refrão) &amp; Fim da Música</h2>
+        <div class="field-row">
+          <label class="field">
+            previewStart (s)
+            <input type="number" id="meta-prev-start" min="0" step="0.1" value="30">
+          </label>
+          <label class="field">
+            previewDuration (s)
+            <input type="number" id="meta-prev-dur" min="4" max="30" step="0.5" value="16">
+          </label>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <button type="button" class="btn sm" id="btn-mark-preview">📍 Marcar refrão aqui</button>
+          <button type="button" class="btn sm" id="btn-test-preview">▶ Testar prévia</button>
+        </div>
+        <label class="field">
+          endTimeMs opcional (vazio = fim do áudio)
+          <input type="number" id="meta-end-ms" min="0" step="100" placeholder="automático">
+        </label>
+        <div class="row">
+          <button type="button" class="btn sm" id="btn-mark-end">🏁 Marcar fim aqui</button>
+          <button type="button" class="btn sm" id="btn-clear-end">Limpar fim</button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>4. Gravação DIY &amp; Ergonomia</h2>
+        <div class="field-row">
+          <label class="field">
+            Velocidade
+            <select id="rec-speed">
+              <option value="0.5">0.5× (Lento)</option>
+              <option value="0.75">0.75× (Treino)</option>
+              <option value="1" selected>1.0× (Real)</option>
+            </select>
+          </label>
+          <label class="field">
+            Quantização
+            <select id="rec-quant">
+              <option value="0">Livre (sem quantizar)</option>
+              <option value="4">1/4 (Semínima)</option>
+              <option value="8" selected>1/8 (Colcheia)</option>
+              <option value="16">1/16 (Semicolcheia)</option>
+            </select>
+          </label>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
+          <label class="check"><input type="checkbox" id="chk-punch-in" checked> Punch-in (substituir notas no trecho gravado)</label>
+          <label class="check"><input type="checkbox" id="chk-pedal-sustains" checked> Sustains só nos pedais (realoca batente longo)</label>
+          <label class="check"><input type="checkbox" id="chk-metronome"> Metrônomo (clique no BPM)</label>
+          <label class="check"><input type="checkbox" id="chk-note-clap" checked> Clap sonoro nas notas durante reprodução</label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn sm" id="btn-esp32-clean" title="Aplica intervalo mínimo de 210ms na mesma trilha e 155ms entre trilhas">🛡 Aplicar filtro ESP32</button>
+          <button type="button" class="btn sm danger" id="btn-clear-notes">🗑 Limpar notas</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Área Principal: Transporte + Canvas Timeline + Inspetor -->
+    <main class="main-pane">
+      <div class="transport">
+        <div class="row">
+          <button type="button" class="btn primary" id="btn-play">▶ Reproduzir [Espaço]</button>
+          <button type="button" class="btn" id="btn-stop">■ Voltar ao início</button>
+          <button type="button" class="btn" id="btn-rec">● Gravar DIY (1/2/3 ou Pedais)</button>
+        </div>
+        <div class="time-readout" id="time-readout">0:00.00 / 0:00</div>
+        <div class="lane-pills">
+          <span class="lane-pill l0" id="pill-l0">◀ 1/A Esq</span>
+          <span class="lane-pill l1" id="pill-l1">▼ 2/S Bat</span>
+          <span class="lane-pill l2" id="pill-l2">▶ 3/D Dir</span>
+        </div>
+      </div>
+
+      <div class="timeline-card">
+        <div class="timeline-toolbar">
+          <div class="row">
+            <span>Ferramenta:</span>
+            <button type="button" class="btn sm active" data-tool="select">✋ Selecionar / Mover</button>
+            <button type="button" class="btn sm" data-tool="add">＋ Adicionar Nota</button>
+            <button type="button" class="btn sm" data-tool="erase">✕ Apagar</button>
+            <button type="button" class="btn sm" id="btn-undo" title="Desfazer (Ctrl+Z)">↶ Desfazer</button>
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" id="chk-follow" checked> Seguir playhead</label>
+            <label class="row" style="gap:5px">
+              Zoom
+              <input type="range" id="zoom-slider" min="60" max="420" step="10" value="160" style="width:96px">
+            </label>
+          </div>
+        </div>
+
+        <div class="timeline-canvas-wrap" id="timeline-wrap">
+          <canvas id="timeline-canvas"></canvas>
+        </div>
+
+        <div class="timeline-scrubber">
+          <span>Posição</span>
+          <input type="range" id="scroll-slider" min="0" max="1000" step="1" value="0" style="flex:1">
+          <span id="stats-label">0 notas • 0 sustains</span>
+        </div>
+      </div>
+
+      <div class="inspector" id="inspector">
+        <div class="row" id="inspector-content">
+          <span style="color:var(--muted)">Clique em uma nota na timeline para editar tempo, trilha ou arraste a borda direita para ajustar o sustain. Botão direito apaga.</span>
+        </div>
+        <div class="row" style="font-size:11.5px;color:var(--muted)">
+          <span>Dica: segure 1/A ou 3/D por ≥ 260ms durante a gravação para criar notas longas!</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  const LANE_COLORS = ['#3498db', '#2ecc71', '#f39c12'];
+  const LANE_NAMES = ['Pedal Esq (0)', 'Batente (1)', 'Pedal Dir (2)'];
+  const SUSTAIN_MIN_MS = 260;
+
+  // Estado do editor
+  let audioCtx = null;
+  let audioBuffer = null;
+  let waveformPeaks = null;
+  let sourceNode = null;
+  let masterGain = null;
+
+  let isPlaying = false;
+  let isRecording = false;
+  let isPreviewTesting = false;
+  let playRate = 1.0;
+  let playStartCtxTime = 0;
+  let playStartAudioSec = 0;
+  let playheadSec = 0;
+  let viewStartSec = 0;
+  let pxPerSec = 160;
+  let currentTool = 'select';
+
+  let catalogTracks = [];
+  let chart = {
+    version: 1,
+    id: 'custom-track',
+    bpm: 120,
+    offsetMs: 0,
+    endTimeMs: null,
+    previewStart: 30,
+    previewDuration: 16,
+    tempoChanges: [{ timeMs: 0, bpm: 120 }],
+    powerPhrases: [],
+    notes: [],
+    overrides: { iniciante: null, artesao: null, mestre: null }
+  };
+
+  let selectedNoteIdx = -1;
+  let undoStack = [];
+  let dragState = null;
+
+  // Estado de gravação DIY (rastreia tecla/pedal segurado para medir sustain)
+  const activeRecHolds = [null, null, null];
+  let recWindowStartMs = null;
+  let recWindowEndMs = null;
+  let recBufferNotes = [];
+  let lastClapSongMs = -999999;
+  let lastMetronomeBeat = -999999;
+
+  // Conexão ESP32 opcional (Web Serial + WebSocket local)
+  let serialPort = null;
+  let serialStopping = false;
+  let ws = null;
+
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('timeline-canvas');
+  const ctx2d = canvas.getContext('2d');
+
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.85;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function getDurationSec() {
+    if (audioBuffer) return audioBuffer.duration;
+    const lastNote = chart.notes.length ? (chart.notes[chart.notes.length - 1].time + chart.notes[chart.notes.length - 1].duration) / 1000 : 0;
+    return Math.max(60, lastNote + 10);
+  }
+
+  function getCurrentAudioSec() {
+    if (!isPlaying || !audioCtx) return playheadSec;
+    return Math.min(getDurationSec(), playStartAudioSec + (audioCtx.currentTime - playStartCtxTime) * playRate);
+  }
+
+  function getCurrentSongMs() {
+    return getCurrentAudioSec() * 1000 - (Number(chart.offsetMs) || 0);
+  }
+
+  function fmtSec(sec) {
+    const s = Math.max(0, Number(sec) || 0);
+    const m = Math.floor(s / 60);
+    const r = s - m * 60;
+    return `${m}:${r < 10 ? '0' : ''}${r.toFixed(2)}`;
+  }
+
+  function pushUndo() {
+    undoStack.push(JSON.stringify(chart.notes));
+    if (undoStack.length > 40) undoStack.shift();
+  }
+
+  function undo() {
+    if (!undoStack.length) { toast('Nada para desfazer'); return; }
+    chart.notes = JSON.parse(undoStack.pop());
+    selectedNoteIdx = -1;
+    updateStats();
+    updateInspector();
+    toast('Alteração desfeita');
+  }
+
+  function sortNotes() {
+    chart.notes.sort((a, b) => a.time - b.time || a.lane - b.lane);
+  }
+
+  // ---------- Cliques de Metrônomo e Clap nas Notas ----------
+  function playClick(freq, gainVal, dur) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(t);
+    osc.stop(t + dur + 0.01);
+  }
+
+  // ---------- Decodificação de Áudio & Waveform ----------
+  function buildWaveformPeaks(buffer) {
+    const totalCols = Math.max(1200, Math.round(buffer.duration * 60));
+    const peaks = new Float32Array(totalCols);
+    const ch0 = buffer.getChannelData(0);
+    const step = Math.max(1, Math.floor(ch0.length / totalCols));
+    for (let i = 0; i < totalCols; i++) {
+      let maxVal = 0;
+      const start = i * step;
+      const end = Math.min(ch0.length, start + step);
+      const stride = Math.max(1, Math.floor((end - start) / 48));
+      for (let j = start; j < end; j += stride) {
+        const v = Math.abs(ch0[j]);
+        if (v > maxVal) maxVal = v;
+      }
+      peaks[i] = maxVal;
+    }
+    return peaks;
+  }
+
+  async function decodeAudioArrayBuffer(arr, label) {
+    const c = ensureAudioCtx();
+    $('audio-status').textContent = `Decodificando ${label}…`;
+    audioBuffer = await c.decodeAudioData(arr);
+    waveformPeaks = buildWaveformPeaks(audioBuffer);
+    playheadSec = 0;
+    viewStartSec = 0;
+    $('scroll-slider').max = String(Math.round(audioBuffer.duration * 10));
+    $('audio-status').textContent = `Áudio pronto: ${label} (${fmtSec(audioBuffer.duration)} • ${audioBuffer.sampleRate} Hz)`;
+    toast(`Áudio carregado (${fmtSec(audioBuffer.duration)})`);
+  }
+
+  // ---------- Sincronização UI <-> Chart ----------
+  function syncFieldsFromChart() {
+    $('meta-id').value = chart.id || 'custom-track';
+    $('meta-bpm').value = chart.bpm || 120;
+    $('offset-slider').value = chart.offsetMs || 0;
+    $('offset-val').textContent = `${chart.offsetMs || 0} ms`;
+    $('meta-prev-start').value = chart.previewStart != null ? chart.previewStart : 30;
+    $('meta-prev-dur').value = chart.previewDuration != null ? chart.previewDuration : 16;
+    $('meta-end-ms').value = chart.endTimeMs != null ? chart.endTimeMs : '';
+    updateStats();
+    updateInspector();
+  }
+
+  function updateStats() {
+    const sustains = chart.notes.filter((n) => (n.duration || 0) >= SUSTAIN_MIN_MS).length;
+    $('stats-label').textContent = `${chart.notes.length} notas • ${sustains} sustains`;
+  }
+
+  function updateInspector() {
+    const box = $('inspector-content');
+    if (selectedNoteIdx < 0 || !chart.notes[selectedNoteIdx]) {
+      box.innerHTML = `<span style="color:var(--muted)">Clique numa nota para editar • Arraste para mover tempo/trilha • Arraste a borda direita para sustain • Botão direito apaga.</span>`;
+      return;
+    }
+    const n = chart.notes[selectedNoteIdx];
+    box.innerHTML = `
+      <strong>Nota #${selectedNoteIdx + 1}</strong>
+      <label class="row">Tempo (ms): <input type="number" id="insp-time" value="${n.time}" step="10" style="width:92px"></label>
+      <label class="row">Trilha:
+        <select id="insp-lane" style="width:136px">
+          <option value="0" ${n.lane === 0 ? 'selected' : ''}>0 - Pedal Esq</option>
+          <option value="1" ${n.lane === 1 ? 'selected' : ''}>1 - Batente</option>
+          <option value="2" ${n.lane === 2 ? 'selected' : ''}>2 - Pedal Dir</option>
+        </select>
+      </label>
+      <label class="row">Sustain (ms): <input type="number" id="insp-dur" value="${n.duration || 0}" min="0" step="20" style="width:86px"></label>
+      <button type="button" class="btn sm danger" id="insp-del">🗑 Apagar</button>
+    `;
+
+    $('insp-time').addEventListener('change', (e) => {
+      pushUndo();
+      n.time = Math.max(0, Math.round(Number(e.target.value) || 0));
+      sortNotes();
+      selectedNoteIdx = chart.notes.indexOf(n);
+      updateStats();
+    });
+    $('insp-lane').addEventListener('change', (e) => {
+      pushUndo();
+      n.lane = Math.max(0, Math.min(2, Number(e.target.value) || 0));
+    });
+    $('insp-dur').addEventListener('change', (e) => {
+      pushUndo();
+      const d = Math.max(0, Math.round(Number(e.target.value) || 0));
+      n.duration = d >= SUSTAIN_MIN_MS ? d : 0;
+      updateStats();
+    });
+    $('insp-del').addEventListener('click', () => {
+      pushUndo();
+      chart.notes.splice(selectedNoteIdx, 1);
+      selectedNoteIdx = -1;
+      updateStats();
+      updateInspector();
+    });
+  }
+
+  // ---------- Playback (AudioContext.currentTime) ----------
+  function stopPlayback(resetToZero) {
+    if (isRecording) finishRecording();
+    isPlaying = false;
+    isPreviewTesting = false;
+    if (sourceNode) {
+      try { sourceNode.stop(); } catch (_) {}
+      try { sourceNode.disconnect(); } catch (_) {}
+      sourceNode = null;
+    }
+    if (resetToZero) {
+      playheadSec = 0;
+      viewStartSec = 0;
+    }
+    $('btn-play').textContent = '▶ Reproduzir [Espaço]';
+  }
+
+  function startPlayback(fromSec, previewMode) {
+    if (!audioBuffer) {
+      toast('Carregue um áudio (.ogg / .mp3) primeiro!');
+      return;
+    }
+    const c = ensureAudioCtx();
+    if (sourceNode) {
+      try { sourceNode.stop(); } catch (_) {}
+      try { sourceNode.disconnect(); } catch (_) {}
+      sourceNode = null;
+    }
+
+    playRate = Number($('rec-speed').value) || 1.0;
+    const startAt = Math.max(0, Math.min(audioBuffer.duration - 0.05, fromSec !== undefined ? fromSec : playheadSec));
+
+    const src = c.createBufferSource();
+    src.buffer = audioBuffer;
+    src.playbackRate.value = previewMode ? 1.0 : playRate;
+    if (previewMode) playRate = 1.0;
+
+    const g = c.createGain();
+    g.gain.setValueAtTime(previewMode ? 0.001 : 1.0, c.currentTime);
+    if (previewMode) {
+      g.gain.linearRampToValueAtTime(1.0, c.currentTime + 0.3);
+    }
+    src.connect(g);
+    g.connect(masterGain);
+
+    src.start(c.currentTime, startAt);
+    src.onended = () => {
+      if (sourceNode === src) {
+        playheadSec = getCurrentAudioSec();
+        stopPlayback(false);
+      }
+    };
+
+    sourceNode = src;
+    playStartCtxTime = c.currentTime;
+    playStartAudioSec = startAt;
+    isPlaying = true;
+    isPreviewTesting = Boolean(previewMode);
+    lastClapSongMs = startAt * 1000 - (Number(chart.offsetMs) || 0) - 5;
+    lastMetronomeBeat = Math.floor((startAt * 1000 - (Number(chart.offsetMs) || 0)) / (60000 / Math.max(40, chart.bpm || 120)));
+    $('btn-play').textContent = '⏸ Pausar [Espaço]';
+  }
+
+  function togglePlay() {
+    if (isPlaying) {
+      playheadSec = getCurrentAudioSec();
+      stopPlayback(false);
+    } else {
+      startPlayback(playheadSec, false);
+    }
+  }
+
+  // ---------- Gravação DIY com Sustains & Punch-in ----------
+  function quantizeMs(rawMs) {
+    const div = Number($('rec-quant').value) || 0;
+    if (!div) return Math.round(rawMs);
+    const beatMs = 60000 / Math.max(40, Number(chart.bpm) || 120);
+    const stepMs = beatMs * (4 / div);
+    return Math.max(0, Math.round(Math.round(rawMs / stepMs) * stepMs));
+  }
+
+  function startRecording() {
+    if (!audioBuffer) { toast('Carregue um áudio primeiro para gravar!'); return; }
+    isRecording = true;
+    recBufferNotes = [];
+    recWindowStartMs = Math.max(0, Math.round(getCurrentSongMs()));
+    recWindowEndMs = recWindowStartMs;
+    activeRecHolds[0] = activeRecHolds[1] = activeRecHolds[2] = null;
+    $('btn-rec').classList.add('rec-on');
+    $('btn-rec').textContent = '⏹ Parar Gravação';
+    if (!isPlaying) startPlayback(playheadSec, false);
+    toast('Gravando! Use 1/A, 2/S, 3/D ou os pedais do ESP32');
+  }
+
+  function finishRecording() {
+    if (!isRecording) return;
+    const nowSongMs = Math.max(0, Math.round(getCurrentSongMs()));
+    for (let l = 0; l < 3; l++) {
+      if (activeRecHolds[l]) {
+        finalizeRecNote(l, nowSongMs);
+      }
+    }
+    recWindowEndMs = Math.max(recWindowEndMs || nowSongMs, nowSongMs);
+    isRecording = false;
+    $('btn-rec').classList.remove('rec-on');
+    $('btn-rec').textContent = '● Gravar DIY (1/2/3 ou Pedais)';
+
+    if (recBufferNotes.length > 0 || $('chk-punch-in').checked) {
+      pushUndo();
+      if ($('chk-punch-in').checked && recWindowStartMs !== null && recWindowEndMs > recWindowStartMs) {
+        chart.notes = chart.notes.filter((n) => n.time < recWindowStartMs - 40 || n.time > recWindowEndMs + 40);
+      }
+      chart.notes.push(...recBufferNotes);
+      sortNotes();
+      updateStats();
+      toast(`Gravação salva: +${recBufferNotes.length} notas!`);
+    }
+    recBufferNotes = [];
+  }
+
+  function finalizeRecNote(laneIdx, releaseSongMs) {
+    const held = activeRecHolds[laneIdx];
+    if (!held) return;
+    activeRecHolds[laneIdx] = null;
+
+    let dur = Math.max(0, Math.round(releaseSongMs - held.rawStartMs));
+    if (dur < SUSTAIN_MIN_MS) dur = 0;
+
+    let finalLane = held.lane;
+    if (dur >= SUSTAIN_MIN_MS && $('chk-pedal-sustains').checked && finalLane === 1) {
+      // Ergonomia: realoca sustain do batente para pedal esq ou dir alternadamente
+      const last = recBufferNotes[recBufferNotes.length - 1];
+      finalLane = (last && last.lane === 0) ? 2 : 0;
+    }
+
+    recBufferNotes.push({
+      time: held.quantTime,
+      lane: finalLane,
+      duration: dur
+    });
+    recWindowEndMs = Math.max(recWindowEndMs || 0, held.quantTime + dur);
+  }
+
+  function handleLaneInput(laneIdx, action) {
+    const pill = $('pill-l' + laneIdx);
+    if (pill) pill.classList.toggle('lit', action === 'press');
+
+    if (!isRecording || !isPlaying) return;
+    const songMs = Math.max(0, getCurrentSongMs());
+
+    if (action === 'press') {
+      if (activeRecHolds[laneIdx]) return;
+      activeRecHolds[laneIdx] = {
+        lane: laneIdx,
+        rawStartMs: songMs,
+        quantTime: quantizeMs(songMs)
+      };
+      playClick([320, 440, 560][laneIdx], 0.16, 0.045);
+    } else if (action === 'release') {
+      finalizeRecNote(laneIdx, songMs);
+    }
+  }
+
+  // ---------- Filtro Físico ESP32 no Editor ----------
+  function applyEsp32Filter() {
+    pushUndo();
+    sortNotes();
+    const kept = [];
+    const lastLane = [-99999, -99999, -99999];
+    let lastAny = -99999;
+
+    for (const n of chart.notes) {
+      if (n.time - lastAny < 155) continue;
+      if (n.time - lastLane[n.lane] < 210) continue;
+      const copy = { time: Math.round(n.time), lane: n.lane, duration: n.duration >= SUSTAIN_MIN_MS ? Math.round(n.duration) : 0 };
+      if (copy.duration >= SUSTAIN_MIN_MS && $('chk-pedal-sustains').checked && copy.lane === 1) {
+        copy.lane = (kept.length && kept[kept.length - 1].lane === 0) ? 2 : 0;
+      }
+      kept.push(copy);
+      lastAny = copy.time;
+      lastLane[copy.lane] = copy.time;
+    }
+
+    for (let i = 0; i < kept.length; i++) {
+      if (kept[i].duration < SUSTAIN_MIN_MS) { kept[i].duration = 0; continue; }
+      for (let j = i + 1; j < kept.length; j++) {
+        if (kept[j].lane === kept[i].lane) {
+          const maxD = kept[j].time - kept[i].time - 165;
+          kept[i].duration = maxD >= SUSTAIN_MIN_MS ? Math.min(kept[i].duration, maxD) : 0;
+          break;
+        }
+      }
+    }
+
+    const removed = chart.notes.length - kept.length;
+    chart.notes = kept;
+    selectedNoteIdx = -1;
+    updateStats();
+    updateInspector();
+    toast(`Filtro ESP32 aplicado (${removed} notas colididas removidas).`);
+  }
+
+  // ---------- Renderização da Timeline (60fps) ----------
+  const RULER_H = 28;
+  const LABEL_W = 86;
+
+  function resizeCanvas() {
+    const wrap = $('timeline-wrap');
+    const rect = wrap.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(300, Math.round(rect.width * dpr));
+    canvas.height = Math.max(180, Math.round(rect.height * dpr));
+    ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function secToX(sec) {
+    return LABEL_W + (sec - viewStartSec) * pxPerSec;
+  }
+
+  function xToSec(x) {
+    return viewStartSec + (x - LABEL_W) / pxPerSec;
+  }
+
+  function laneToY(lane, laneH) {
+    return RULER_H + lane * laneH + laneH * 0.5;
+  }
+
+  function yToLane(y, h) {
+    const laneH = (h - RULER_H) / 3;
+    return Math.max(0, Math.min(2, Math.floor((y - RULER_H) / laneH)));
+  }
+
+  function drawTimeline() {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    const laneH = (h - RULER_H) / 3;
+    const dur = getDurationSec();
+
+    if (isPlaying) {
+      playheadSec = getCurrentAudioSec();
+      // Auto-para no fim do teste de prévia
+      if (isPreviewTesting && playheadSec >= (Number(chart.previewStart) || 0) + (Number(chart.previewDuration) || 16)) {
+        stopPlayback(false);
+      }
+      if ($('chk-follow').checked) {
+        const visibleSec = (w - LABEL_W) / pxPerSec;
+        if (playheadSec > viewStartSec + visibleSec * 0.78 || playheadSec < viewStartSec) {
+          viewStartSec = Math.max(0, Math.min(Math.max(0, dur - visibleSec * 0.5), playheadSec - visibleSec * 0.22));
+          $('scroll-slider').value = String(Math.round(viewStartSec * 10));
+        }
+      }
+
+      // Cliques de metrônomo e clap nas notas durante playback
+      const songMs = getCurrentSongMs();
+      if ($('chk-metronome').checked) {
+        const beatMs = 60000 / Math.max(40, Number(chart.bpm) || 120);
+        const curBeat = Math.floor(songMs / beatMs);
+        if (curBeat > lastMetronomeBeat && songMs >= 0) {
+          lastMetronomeBeat = curBeat;
+          playClick(curBeat % 4 === 0 ? 1100 : 760, curBeat % 4 === 0 ? 0.22 : 0.12, 0.035);
+        }
+      }
+      if ($('chk-note-clap').checked && songMs > lastClapSongMs) {
+        for (let i = 0; i < chart.notes.length; i++) {
+          const nt = chart.notes[i].time;
+          if (nt > lastClapSongMs && nt <= songMs) {
+            playClick(1480, 0.16, 0.025);
+          }
+          if (nt > songMs) break;
+        }
+        lastClapSongMs = songMs;
+      }
+    }
+
+    $('time-readout').textContent = `${fmtSec(playheadSec)} / ${fmtSec(dur)}`;
+
+    ctx2d.clearRect(0, 0, w, h);
+
+    // Fundo das 3 trilhas
+    for (let l = 0; l < 3; l++) {
+      ctx2d.fillStyle = l % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.045)';
+      ctx2d.fillRect(LABEL_W, RULER_H + l * laneH, w - LABEL_W, laneH);
+    }
+
+    // Região da prévia (refrão) sombreada
+    const pStart = Number(chart.previewStart) || 0;
+    const pEnd = pStart + (Number(chart.previewDuration) || 16);
+    const px0 = Math.max(LABEL_W, secToX(pStart));
+    const px1 = Math.min(w, secToX(pEnd));
+    if (px1 > px0) {
+      ctx2d.fillStyle = 'rgba(229, 122, 145, 0.10)';
+      ctx2d.fillRect(px0, RULER_H, px1 - px0, h - RULER_H);
+      ctx2d.fillStyle = 'rgba(229, 122, 145, 0.72)';
+      ctx2d.font = '700 10px "Archivo", sans-serif';
+      ctx2d.fillText('PRÉVIA', px0 + 6, RULER_H + 14);
+    }
+
+    // Waveform de fundo
+    if (waveformPeaks && audioBuffer) {
+      const visStart = Math.max(0, viewStartSec);
+      const visEnd = Math.min(audioBuffer.duration, xToSec(w));
+      const midY = RULER_H + (h - RULER_H) * 0.5;
+      const amp = (h - RULER_H) * 0.42;
+      ctx2d.fillStyle = 'rgba(116, 192, 252, 0.14)';
+      const stepPx = 2;
+      for (let x = LABEL_W; x < w; x += stepPx) {
+        const s = xToSec(x);
+        if (s < visStart || s > visEnd) continue;
+        const idx = Math.floor((s / audioBuffer.duration) * (waveformPeaks.length - 1));
+        const pk = waveformPeaks[idx] || 0;
+        const barH = Math.max(2, pk * amp * 2);
+        ctx2d.fillRect(x, midY - barH * 0.5, stepPx, barH);
+      }
+    }
+
+    // Grade de batidas (BPM + offsetMs)
+    const bpm = Math.max(40, Number(chart.bpm) || 120);
+    const beatSec = 60 / bpm;
+    const offsetSec = (Number(chart.offsetMs) || 0) / 1000;
+    const firstBeat = Math.floor((viewStartSec - offsetSec) / beatSec);
+    const lastBeat = Math.ceil((xToSec(w) - offsetSec) / beatSec);
+
+    ctx2d.fillStyle = '#0f1722';
+    ctx2d.fillRect(LABEL_W, 0, w - LABEL_W, RULER_H);
+
+    for (let b = firstBeat; b <= lastBeat; b++) {
+      const s = offsetSec + b * beatSec;
+      const x = secToX(s);
+      if (x < LABEL_W || x > w) continue;
+      const isBar = ((b % 4) + 4) % 4 === 0;
+      ctx2d.strokeStyle = isBar ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.07)';
+      ctx2d.lineWidth = isBar ? 1.2 : 1;
+      ctx2d.beginPath();
+      ctx2d.moveTo(x, RULER_H);
+      ctx2d.lineTo(x, h);
+      ctx2d.stroke();
+
+      if (isBar && s >= 0) {
+        ctx2d.fillStyle = '#93a4b5';
+        ctx2d.font = '600 10.5px "Archivo", sans-serif';
+        ctx2d.fillText(`${fmtSec(s)}`, x + 4, 17);
+      }
+    }
+
+    // Marcador de endTimeMs
+    if (chart.endTimeMs && chart.endTimeMs > 0) {
+      const ex = secToX((chart.endTimeMs + (Number(chart.offsetMs) || 0)) / 1000);
+      if (ex >= LABEL_W && ex <= w) {
+        ctx2d.strokeStyle = '#ef4444';
+        ctx2d.lineWidth = 2;
+        ctx2d.setLineDash([5, 4]);
+        ctx2d.beginPath();
+        ctx2d.moveTo(ex, RULER_H);
+        ctx2d.lineTo(ex, h);
+        ctx2d.stroke();
+        ctx2d.setLineDash([]);
+        ctx2d.fillStyle = '#fca5a5';
+        ctx2d.font = '700 10px "Archivo", sans-serif';
+        ctx2d.fillText('FIM', ex + 4, RULER_H + 26);
+      }
+    }
+
+    // Notas do chart + notas em gravação
+    const drawNoteObj = (n, idx, isLive) => {
+      const startSec = (n.time + (Number(chart.offsetMs) || 0)) / 1000;
+      const durSec = (n.duration || 0) / 1000;
+      const x0 = secToX(startSec);
+      const x1 = secToX(startSec + durSec);
+      if (x1 < LABEL_W - 20 || x0 > w + 20) return;
+
+      const y = laneToY(n.lane, laneH);
+      const col = LANE_COLORS[n.lane] || '#fff';
+      const isSel = !isLive && idx === selectedNoteIdx;
+
+      // Cauda de sustain
+      if (durSec >= SUSTAIN_MIN_MS / 1000) {
+        const rw = Math.max(8, x1 - x0);
+        ctx2d.fillStyle = isLive ? 'rgba(239, 68, 68, 0.55)' : col + '77';
+        ctx2d.fillRect(x0, y - 8, rw, 16);
+        ctx2d.strokeStyle = isSel ? '#ffffff' : col;
+        ctx2d.lineWidth = isSel ? 2 : 1.2;
+        ctx2d.strokeRect(x0, y - 8, rw, 16);
+
+        // Handle de redimensionamento na ponta direita
+        ctx2d.fillStyle = '#ffffff';
+        ctx2d.fillRect(x0 + rw - 4, y - 9, 4, 18);
+      }
+
+      // Cabeça circular da nota
+      ctx2d.beginPath();
+      ctx2d.arc(x0, y, isSel ? 11 : 9, 0, Math.PI * 2);
+      ctx2d.fillStyle = isLive ? '#ef4444' : col;
+      ctx2d.fill();
+      ctx2d.lineWidth = isSel ? 3 : 1.8;
+      ctx2d.strokeStyle = isSel ? '#fde047' : '#ffffff';
+      ctx2d.stroke();
+    };
+
+    for (let i = 0; i < chart.notes.length; i++) {
+      drawNoteObj(chart.notes[i], i, false);
+    }
+    if (isRecording) {
+      recBufferNotes.forEach((rn) => drawNoteObj(rn, -1, true));
+      const nowSongMs = Math.max(0, getCurrentSongMs());
+      activeRecHolds.forEach((hObj) => {
+        if (hObj) {
+          drawNoteObj({
+            time: hObj.quantTime,
+            lane: hObj.lane,
+            duration: Math.max(0, nowSongMs - hObj.rawStartMs)
+          }, -1, true);
+        }
+      });
+    }
+
+    // Playhead
+    const playX = secToX(playheadSec);
+    if (playX >= LABEL_W && playX <= w) {
+      ctx2d.strokeStyle = isRecording ? '#ef4444' : '#fde047';
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.moveTo(playX, 0);
+      ctx2d.lineTo(playX, h);
+      ctx2d.stroke();
+    }
+
+    // Coluna fixa de rótulos à esquerda
+    ctx2d.fillStyle = '#121a24';
+    ctx2d.fillRect(0, 0, LABEL_W, h);
+    ctx2d.strokeStyle = 'rgba(255,255,255,0.14)';
+    ctx2d.beginPath();
+    ctx2d.moveTo(LABEL_W, 0);
+    ctx2d.lineTo(LABEL_W, h);
+    ctx2d.stroke();
+
+    for (let l = 0; l < 3; l++) {
+      const y = RULER_H + l * laneH;
+      ctx2d.strokeStyle = 'rgba(255,255,255,0.09)';
+      ctx2d.beginPath();
+      ctx2d.moveTo(0, y);
+      ctx2d.lineTo(w, y);
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = LANE_COLORS[l];
+      ctx2d.fillRect(0, y + 6, 4, laneH - 12);
+      ctx2d.fillStyle = '#eef3f7';
+      ctx2d.font = '700 11px "Archivo", sans-serif';
+      ctx2d.fillText(['Pedal Esq', 'Batente', 'Pedal Dir'][l], 12, y + laneH * 0.5 + 4);
+    }
+
+    requestAnimationFrame(drawTimeline);
+  }
+
+  // ---------- Interação de Mouse na Timeline ----------
+  function hitTestNote(mx, my) {
+    const h = canvas.clientHeight;
+    const laneH = (h - RULER_H) / 3;
+    const offSec = (Number(chart.offsetMs) || 0) / 1000;
+
+    for (let i = chart.notes.length - 1; i >= 0; i--) {
+      const n = chart.notes[i];
+      const y = laneToY(n.lane, laneH);
+      if (Math.abs(my - y) > 15) continue;
+      const x0 = secToX(n.time / 1000 + offSec);
+      const x1 = secToX((n.time + (n.duration || 0)) / 1000 + offSec);
+
+      // Handle direito de sustain
+      if ((n.duration || 0) >= SUSTAIN_MIN_MS && Math.abs(mx - x1) <= 8) {
+        return { idx: i, part: 'handle' };
+      }
+      if (Math.abs(mx - x0) <= 13) {
+        return { idx: i, part: 'head' };
+      }
+      if ((n.duration || 0) >= SUSTAIN_MIN_MS && mx >= x0 && mx <= x1) {
+        return { idx: i, part: 'body' };
+      }
+    }
+    return null;
+  }
+
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const hit = hitTestNote(e.clientX - rect.left, e.clientY - rect.top);
+    if (hit) {
+      pushUndo();
+      chart.notes.splice(hit.idx, 1);
+      selectedNoteIdx = -1;
+      updateStats();
+      updateInspector();
+    }
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    if (mx < LABEL_W) return;
+
+    // Clique na régua superior -> posiciona playhead
+    if (my <= RULER_H) {
+      const targetSec = Math.max(0, Math.min(getDurationSec(), xToSec(mx)));
+      playheadSec = targetSec;
+      if (isPlaying) startPlayback(playheadSec, false);
+      return;
+    }
+
+    const hit = hitTestNote(mx, my);
+
+    if (currentTool === 'erase') {
+      if (hit) {
+        pushUndo();
+        chart.notes.splice(hit.idx, 1);
+        selectedNoteIdx = -1;
+        updateStats();
+        updateInspector();
+      }
+      return;
+    }
+
+    if (currentTool === 'add' && !hit) {
+      pushUndo();
+      const rawMs = Math.max(0, xToSec(mx) * 1000 - (Number(chart.offsetMs) || 0));
+      const newNote = {
+        time: quantizeMs(rawMs),
+        lane: yToLane(my, rect.height),
+        duration: 0
+      };
+      chart.notes.push(newNote);
+      sortNotes();
+      selectedNoteIdx = chart.notes.indexOf(newNote);
+      updateStats();
+      updateInspector();
+      return;
+    }
+
+    if (hit) {
+      selectedNoteIdx = hit.idx;
+      updateInspector();
+      pushUndo();
+      dragState = {
+        note: chart.notes[hit.idx],
+        mode: hit.part === 'handle' ? 'resize' : 'move',
+        startX: mx
+      };
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    } else {
+      selectedNoteIdx = -1;
+      updateInspector();
+      // Clique no vazio em modo selecionar move o playhead
+      playheadSec = Math.max(0, Math.min(getDurationSec(), xToSec(mx)));
+      if (isPlaying) startPlayback(playheadSec, false);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragState) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    const songMs = Math.max(0, xToSec(mx) * 1000 - (Number(chart.offsetMs) || 0));
+
+    if (dragState.mode === 'resize') {
+      const dur = Math.max(0, Math.round(songMs - dragState.note.time));
+      dragState.note.duration = dur >= SUSTAIN_MIN_MS ? dur : 0;
+    } else {
+      dragState.note.time = Math.max(0, Math.round(songMs));
+      dragState.note.lane = yToLane(my, rect.height);
+    }
+    updateInspector();
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    if (!dragState) return;
+    const ref = dragState.note;
+    dragState = null;
+    sortNotes();
+    selectedNoteIdx = chart.notes.indexOf(ref);
+    updateStats();
+    updateInspector();
+  });
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.ctrlKey) {
+      pxPerSec = Math.max(60, Math.min(420, pxPerSec - Math.sign(e.deltaY) * 20));
+      $('zoom-slider').value = String(pxPerSec);
+    } else {
+      const deltaSec = (e.deltaY + e.deltaX) / pxPerSec * 0.6;
+      viewStartSec = Math.max(0, Math.min(getDurationSec(), viewStartSec + deltaSec));
+      $('scroll-slider').value = String(Math.round(viewStartSec * 10));
+    }
+  }, { passive: false });
+
+  // ---------- Catálogo & Carregamento ----------
+  async function loadCatalogDropdown() {
+    const sel = $('ed-track-select');
+    try {
+      const res = await fetch('assets/tracks/manifest.json', { cache: 'no-cache' });
+      if (!res.ok) throw new Error('manifest não encontrado');
+      const data = await res.json();
+      catalogTracks = (data && Array.isArray(data.tracks)) ? data.tracks : [];
+      sel.innerHTML = catalogTracks.map((t, i) =>
+        `<option value="${i}">${t.title} — ${t.artist} (${t.bpm} BPM)</option>`
+      ).join('') || '<option value="">Nenhuma música no manifest.json</option>';
+    } catch (_) {
+      sel.innerHTML = '<option value="">Use upload local de .ogg e .json</option>';
+    }
+  }
+
+  async function loadSelectedCatalogTrack() {
+    const idx = Number($('ed-track-select').value);
+    const tr = catalogTracks[idx];
+    if (!tr) return;
+    stopPlayback(true);
+
+    $('meta-title').value = tr.title || '';
+    $('meta-artist').value = tr.artist || '';
+
+    try {
+      const chartRes = await fetch(tr.chart, { cache: 'no-cache' });
+      if (chartRes.ok) {
+        const parsed = await chartRes.json();
+        chart = Object.assign({
+          version: 1,
+          id: tr.id,
+          bpm: tr.bpm || 120,
+          offsetMs: 0,
+          endTimeMs: null,
+          previewStart: tr.previewStart || 30,
+          previewDuration: tr.previewDuration || 16,
+          tempoChanges: [{ timeMs: 0, bpm: tr.bpm || 120 }],
+          powerPhrases: [],
+          notes: [],
+          overrides: { iniciante: null, artesao: null, mestre: null }
+        }, parsed);
+        sortNotes();
+        syncFieldsFromChart();
+      }
+    } catch (_) {}
+
+    try {
+      const audioRes = await fetch(tr.audio);
+      if (!audioRes.ok) throw new Error(`HTTP ${audioRes.status}`);
+      const arr = await audioRes.arrayBuffer();
+      await decodeAudioArrayBuffer(arr, `${tr.title} (${tr.audio})`);
+    } catch (err) {
+      $('audio-status').textContent = `Áudio não carregado (${err.message}). Faça upload local abaixo.`;
+      toast('Chart carregado, mas .ogg não encontrado no servidor.');
+    }
+  }
+
+  // ---------- ESP32 opcional no Editor (WebSocket local + Web Serial USB) ----------
+  function processEspLine(raw) {
+    const line = String(raw || '').trim();
+    if (!line) return;
+    try {
+      const p = JSON.parse(line);
+      const map = { pedal_esq: 0, batente: 1, pedal_dir: 2 };
+      if (p.sensor in map && (p.action === 'press' || p.action === 'release')) {
+        handleLaneInput(map[p.sensor], p.action);
+      }
+    } catch (_) {}
+  }
+
+  function tryConnectWs() {
+    if (location.protocol === 'https:') return;
+    try {
+      ws = new WebSocket(`ws://${location.hostname || 'localhost'}:8765`);
+      ws.onopen = () => { $('hw-badge').textContent = 'ESP32 via Ponte WS'; };
+      ws.onmessage = (e) => processEspLine(e.data);
+      ws.onclose = () => { if (!serialPort) $('hw-badge').textContent = 'Teclado 1/A · 2/S · 3/D'; };
+    } catch (_) {}
+  }
+
+  async function toggleUsb() {
+    if (!('serial' in navigator)) {
+      toast('Web Serial disponível apenas no Chrome ou Edge.');
+      return;
+    }
+    if (serialPort) {
+      serialStopping = true;
+      try { await serialPort.close(); } catch (_) {}
+      serialPort = null;
+      $('btn-usb').textContent = '🔌 Conectar ESP32 USB';
+      $('hw-badge').textContent = 'Teclado 1/A · 2/S · 3/D';
+      return;
+    }
+    try {
+      const port = await navigator.serial.requestPort();
+      await port.open({ baudRate: 115200 });
+      serialPort = port;
+      serialStopping = false;
+      $('btn-usb').textContent = '🔌 Desconectar USB';
+      $('hw-badge').textContent = 'ESP32 via USB';
+      toast('ESP32 conectado ao editor!');
+      const dec = new TextDecoderStream();
+      port.readable.pipeTo(dec.writable).catch(() => {});
+      const reader = dec.readable.getReader();
+      let buf = '';
+      while (!serialStopping) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += value;
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop();
+        lines.forEach(processEspLine);
+      }
+    } catch (err) {
+      if (err && err.name !== 'NotFoundError') toast('Erro USB: ' + err.message);
+    }
+  }
+
+  // ---------- Bindings de UI ----------
+  $('btn-load-catalog').addEventListener('click', loadSelectedCatalogTrack);
+  $('btn-new-chart').addEventListener('click', () => {
+    pushUndo();
+    chart.notes = [];
+    chart.powerPhrases = [];
+    selectedNoteIdx = -1;
+    syncFieldsFromChart();
+    toast('Novo chart vazio criado.');
+  });
+
+  $('file-audio').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    stopPlayback(true);
+    const arr = await file.arrayBuffer();
+    await decodeAudioArrayBuffer(arr, file.name);
+  });
+
+  $('file-chart').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      pushUndo();
+      chart = Object.assign(chart, parsed);
+      sortNotes();
+      syncFieldsFromChart();
+      toast(`Chart importado: ${chart.notes.length} notas`);
+    } catch (err) {
+      toast('JSON inválido: ' + err.message);
+    }
+  });
+
+  $('meta-id').addEventListener('input', (e) => { chart.id = e.target.value.trim() || 'custom-track'; });
+  $('meta-bpm').addEventListener('change', (e) => {
+    const v = Math.max(40, Math.min(260, Number(e.target.value) || 120));
+    chart.bpm = v;
+    if (!chart.tempoChanges || !chart.tempoChanges.length) chart.tempoChanges = [{ timeMs: 0, bpm: v }];
+    else chart.tempoChanges[0].bpm = v;
+  });
+
+  function setOffsetMs(val) {
+    const clamped = Math.max(-2000, Math.min(2000, Math.round(Number(val) || 0)));
+    chart.offsetMs = clamped;
+    $('offset-slider').value = String(Math.max(-500, Math.min(500, clamped)));
+    $('offset-val').textContent = `${clamped} ms`;
+  }
+  $('offset-slider').addEventListener('input', (e) => setOffsetMs(e.target.value));
+  $('btn-offset-zero').addEventListener('click', () => setOffsetMs(0));
+  document.querySelectorAll('[data-offset-nudge]').forEach((b) => {
+    b.addEventListener('click', () => setOffsetMs((chart.offsetMs || 0) + Number(b.dataset.offsetNudge)));
+  });
+
+  $('meta-prev-start').addEventListener('change', (e) => { chart.previewStart = Math.max(0, Number(e.target.value) || 0); });
+  $('meta-prev-dur').addEventListener('change', (e) => { chart.previewDuration = Math.max(4, Number(e.target.value) || 16); });
+  $('meta-end-ms').addEventListener('change', (e) => {
+    const v = e.target.value.trim();
+    chart.endTimeMs = v ? Math.max(1000, Math.round(Number(v))) : null;
+  });
+
+  $('btn-mark-preview').addEventListener('click', () => {
+    chart.previewStart = Number(getCurrentAudioSec().toFixed(2));
+    $('meta-prev-start').value = String(chart.previewStart);
+    toast(`Início do refrão marcado em ${chart.previewStart}s`);
+  });
+  $('btn-test-preview').addEventListener('click', () => {
+    startPlayback(Number(chart.previewStart) || 0, true);
+    toast('Testando trecho da prévia…');
+  });
+  $('btn-mark-end').addEventListener('click', () => {
+    chart.endTimeMs = Math.max(1000, Math.round(getCurrentSongMs()));
+    $('meta-end-ms').value = String(chart.endTimeMs);
+    toast(`Fim da música marcado em ${fmtSec(chart.endTimeMs / 1000)}`);
+  });
+  $('btn-clear-end').addEventListener('click', () => {
+    chart.endTimeMs = null;
+    $('meta-end-ms').value = '';
+    toast('Fim automático restaurado (duração total do áudio)');
+  });
+
+  $('btn-play').addEventListener('click', togglePlay);
+  $('btn-stop').addEventListener('click', () => stopPlayback(true));
+  $('btn-rec').addEventListener('click', () => { if (isRecording) finishRecording(); else startRecording(); });
+  $('btn-esp32-clean').addEventListener('click', applyEsp32Filter);
+  $('btn-clear-notes').addEventListener('click', () => {
+    if (!chart.notes.length) return;
+    pushUndo();
+    chart.notes = [];
+    selectedNoteIdx = -1;
+    updateStats();
+    updateInspector();
+    toast('Notas limpas (Ctrl+Z para desfazer).');
+  });
+  $('btn-undo').addEventListener('click', undo);
+  $('btn-usb').addEventListener('click', toggleUsb);
+
+  document.querySelectorAll('[data-tool]').forEach((b) => {
+    b.addEventListener('click', () => {
+      currentTool = b.dataset.tool;
+      document.querySelectorAll('[data-tool]').forEach((o) => o.classList.toggle('active', o === b));
+    });
+  });
+
+  $('zoom-slider').addEventListener('input', (e) => { pxPerSec = Number(e.target.value) || 160; });
+  $('scroll-slider').addEventListener('input', (e) => { viewStartSec = (Number(e.target.value) || 0) / 10; });
+
+  // Exportação chart.json
+  $('btn-download').addEventListener('click', () => {
+    sortNotes();
+    const out = {
+      version: 1,
+      id: chart.id || 'custom-track',
+      bpm: Number(chart.bpm) || 120,
+      offsetMs: Math.round(Number(chart.offsetMs) || 0),
+      endTimeMs: chart.endTimeMs ? Math.round(Number(chart.endTimeMs)) : null,
+      previewStart: Number(chart.previewStart) || 0,
+      previewDuration: Number(chart.previewDuration) || 16,
+      tempoChanges: chart.tempoChanges && chart.tempoChanges.length ? chart.tempoChanges : [{ timeMs: 0, bpm: Number(chart.bpm) || 120 }],
+      powerPhrases: chart.powerPhrases || [],
+      notes: chart.notes.map((n) => ({
+        time: Math.round(n.time),
+        lane: n.lane,
+        duration: (n.duration || 0) >= SUSTAIN_MIN_MS ? Math.round(n.duration) : 0
+      })),
+      overrides: chart.overrides || { iniciante: null, artesao: null, mestre: null }
+    };
+    const blob = new Blob([JSON.stringify(out, null, 2) + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'chart.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('chart.json baixado!');
+  });
+
+  // Copiar trecho manifest.json
+  $('btn-copy-manifest').addEventListener('click', async () => {
+    const id = chart.id || 'custom-track';
+    const snippet = {
+      id,
+      title: $('meta-title').value.trim() || id,
+      artist: $('meta-artist').value.trim() || 'Artista',
+      album: '',
+      year: new Date().getFullYear(),
+      bpm: Math.round(Number(chart.bpm) || 120),
+      durationSec: Math.round(audioBuffer ? audioBuffer.duration : getDurationSec()),
+      difficultyRating: 3,
+      accentColor: '#e11d48',
+      audio: `assets/tracks/${id}/audio.ogg`,
+      cover: `assets/tracks/${id}/cover.jpg`,
+      chart: `assets/tracks/${id}/chart.json`,
+      previewStart: Number(chart.previewStart) || 0,
+      previewDuration: Number(chart.previewDuration) || 16
+    };
+    const text = JSON.stringify(snippet, null, 2);
+    try {
+      await navigator.clipboard.writeText(text);
+      toast('Trecho do manifest.json copiado para a área de transferência!');
+    } catch (_) {
+      prompt('Copie o trecho do manifest.json abaixo:', text);
+    }
+  });
+
+  // Atalhos de teclado (1/A, 2/S, 3/D, Espaço, Delete, Ctrl+Z)
+  const KEY_MAP = { '1': 0, 'a': 0, '2': 1, 's': 1, '3': 2, 'd': 2 };
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.closest('input, textarea, select')) return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      undo();
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      togglePlay();
+      return;
+    }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNoteIdx >= 0) {
+      e.preventDefault();
+      pushUndo();
+      chart.notes.splice(selectedNoteIdx, 1);
+      selectedNoteIdx = -1;
+      updateStats();
+      updateInspector();
+      return;
+    }
+    if (e.repeat) return;
+    const lane = KEY_MAP[(e.key || '').toLowerCase()];
+    if (lane !== undefined) {
+      e.preventDefault();
+      handleLaneInput(lane, 'press');
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    const lane = KEY_MAP[(e.key || '').toLowerCase()];
+    if (lane !== undefined) {
+      handleLaneInput(lane, 'release');
+    }
+  });
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // Inicialização
+  resizeCanvas();
+  syncFieldsFromChart();
+  loadCatalogDropdown();
+  tryConnectWs();
+  requestAnimationFrame(drawTimeline);
+})();
+</script>
+</body>
+</html>
